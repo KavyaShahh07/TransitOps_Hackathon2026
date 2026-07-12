@@ -1,0 +1,3546 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransitOps — Premium Fleet Operations Platform</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Sora','sans-serif'], mono: ['JetBrains Mono','monospace'] },
+      colors: {
+        ink: { 950:'#05080f', 900:'#070a12', 800:'#0d111c', 700:'#131826', 600:'#1a2033', 500:'#252b3f', 400:'#3a4159', 300:'#5a6280' },
+        flame: { 300:'#ffae8a', 400:'#ff8559', 500:'#ff6b35', 600:'#e5542b', 700:'#b8401f' },
+        aqua: { 300:'#5feedb', 400:'#2ce0c4', 500:'#06d4b4', 600:'#04a890' }
+      }
+    }
+  }
+}
+</script>
+<style>
+  :root{
+    --bg: #050810;
+    --surface: #0c111d;
+    --surface-2: #141a28;
+    --surface-3: #1c2333;
+    --border: #252d40;
+    --border-2: #3a4159;
+    --text: #e6e9f2;
+    --text-2: #8b92a8;
+    --text-3: #5a6280;
+    --flame: #ff6b35;
+    --aqua: #06d4b4;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #ef4444;
+    --info: #38bdf8;
+  }
+  .light{
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-3: #eef1f6;
+    --border: #e2e8f0;
+    --border-2: #cbd5e1;
+    --text: #0f172a;
+    --text-2: #475569;
+    --text-3: #94a3b8;
+  }
+  *{ box-sizing: border-box; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Sora', sans-serif; scroll-behavior: smooth; }
+  body { margin:0; min-height:100vh; overflow-x:hidden; }
+
+  /* Premium Animated Background */
+  .bg-mesh {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: -2;
+    background: 
+      radial-gradient(circle at 10% 20%, rgba(255, 107, 53, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(6, 212, 180, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(123, 97, 255, 0.05) 0%, transparent 50%);
+    z-index: -2;
+  }
+  .grid-bg-premium{
+    position: fixed;
+    top:0; left:0; width:100%; height:100%;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 50%, black 40%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 50%, black 40%, transparent 100%);
+    z-index: -1;
+    animation: grid-move 20s linear infinite;
+  }
+  @keyframes grid-move {
+    from { background-position: 0 0; }
+    to { background-position: 60px 60px; }
+  }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-track{ background: transparent; }
+  ::-webkit-scrollbar-thumb{ background: var(--border); border-radius:10px; }
+  ::-webkit-scrollbar-thumb:hover{ background: var(--border-2); }
+
+  .glass{
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+  }
+  .glass-strong{
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--border);
+  }
+
+  .input{
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 11px 14px;
+    width: 100%;
+    font-size: 14px;
+    transition: all .2s;
+    outline: none;
+  }
+  .input:focus{ border-color: var(--flame); box-shadow: 0 0 0 3px rgba(255,107,53,0.15); }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    transition: all .3s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+  }
+  .btn-primary{ background: linear-gradient(135deg, #ff6b35, #e5542b); color:#fff; box-shadow: 0 4px 14px -4px rgba(255,107,53,0.5); }
+  .btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 8px 20px -4px rgba(255,107,53,0.7); }
+  .btn-ghost{ background: var(--surface-2); color: var(--text); border-color: var(--border); }
+  .btn-ghost:hover{ background: var(--surface-3); border-color: var(--border-2); transform: translateY(-2px); }
+  .btn-danger{ background: rgba(239,68,68,0.12); color: #ef4444; border-color: rgba(239,68,68,0.3); }
+  .btn-aqua{ background: linear-gradient(135deg, #06d4b4, #04a890); color:#04231d; }
+  .btn-aqua:hover{ transform: translateY(-2px); box-shadow: 0 8px 20px -4px rgba(6,212,180,0.5); }
+
+  .badge{
+    display:inline-flex; align-items:center; gap:6px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+    border: 1px solid transparent;
+  }
+  .badge::before{ content:''; width:6px; height:6px; border-radius:50%; background: currentColor; }
+  .badge-available{ background: rgba(74,222,128,0.12); color: #4ade80; border-color: rgba(74,222,128,0.25); }
+  .badge-on-trip{ background: rgba(255,107,53,0.12); color: #ff8559; border-color: rgba(255,107,53,0.25); }
+  .badge-in-shop{ background: rgba(251,191,36,0.12); color: #fbbf24; border-color: rgba(251,191,36,0.25); }
+  .badge-retired{ background: rgba(148,163,184,0.12); color: #94a3b8; border-color: rgba(148,163,184,0.25); }
+  .badge-off-duty{ background: rgba(148,163,184,0.12); color: #94a3b8; border-color: rgba(148,163,184,0.25); }
+  .badge-suspended{ background: rgba(239,68,68,0.12); color: #ef4444; border-color: rgba(239,68,68,0.25); }
+  .badge-draft{ background: rgba(56,189,248,0.12); color: #38bdf8; border-color: rgba(56,189,248,0.25); }
+  .badge-dispatched{ background: rgba(168,85,247,0.12); color: #c084fc; border-color: rgba(168,85,247,0.25); }
+  .badge-completed{ background: rgba(74,222,128,0.12); color: #4ade80; border-color: rgba(74,222,128,0.25); }
+  .badge-cancelled{ background: rgba(239,68,68,0.12); color: #ef4444; border-color: rgba(239,68,68,0.25); }
+
+  .table-row{ transition: background .15s; }
+  .table-row:hover{ background: var(--surface-2); }
+
+  .nav-item{
+    display:flex; align-items:center; gap:12px;
+    padding: 10px 14px; border-radius: 10px;
+    color: var(--text-2); font-weight: 500; font-size: 14px;
+    transition: all .2s; cursor: pointer; position: relative;
+  }
+  .nav-item:hover{ background: var(--surface-2); color: var(--text); transform: translateX(4px); }
+  .nav-item.active{
+    background: linear-gradient(135deg, rgba(255,107,53,0.18), rgba(255,107,53,0.05));
+    color: var(--flame);
+  }
+  .nav-item.active::before{
+    content:''; position:absolute; left:-1px; top:8px; bottom:8px; width:3px;
+    background: var(--flame); border-radius: 0 3px 3px 0;
+  }
+
+  /* Premium KPI Card with 3D Tilt */
+  .kpi-card{
+    position: relative; overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: all .3s cubic-bezier(0.16, 1, 0.3, 1);
+    transform-style: preserve-3d;
+  }
+  .kpi-card::after{
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--flame), transparent);
+    opacity: 0; transition: opacity .3s;
+  }
+  .kpi-card:hover{ border-color: var(--border-2); transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 24px rgba(0,0,0,0.2); }
+  .kpi-card:hover::after{ opacity: 1; }
+
+  @keyframes pulse-ring{
+    0%{ transform: scale(0.8); opacity: 1; }
+    100%{ transform: scale(2.5); opacity: 0; }
+  }
+  .pulse-dot{ position: relative; }
+  .pulse-dot::before{
+    content:''; position:absolute; inset:0; border-radius:50%;
+    background: currentColor; animation: pulse-ring 2s ease-out infinite;
+  }
+
+  /* Scroll-Driven Zoom Animation */
+  .reveal{ opacity:0; transform: scale(0.9) translateY(40px); transition: all 1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.visible{ opacity:1; transform: scale(1) translateY(0); }
+
+  .vehicle-marker{
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff6b35, #e5542b);
+    display:flex; align-items:center; justify-content:center;
+    color: white; font-size: 14px;
+    border: 2px solid rgba(255,255,255,0.2);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    position: relative;
+  }
+  .vehicle-marker::after{
+    content:''; position: absolute; inset: -4px; border-radius: 50%;
+    border: 2px solid #ff6b35; opacity: 0.4;
+    animation: pulse-ring 2s ease-out infinite;
+  }
+  .vehicle-marker.aqua{ background: linear-gradient(135deg, #06d4b4, #04a890); }
+  .vehicle-marker.aqua::after{ border-color: #06d4b4; }
+
+  .modal-backdrop{
+    position: fixed; inset:0; background: rgba(5,8,15,0.7);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 100; display:flex; align-items:center; justify-content:center;
+    padding: 20px; animation: fade-up .2s ease-out;
+  }
+  .modal{
+    background: var(--surface); border:1px solid var(--border);
+    border-radius: 16px; width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 60px -12px rgba(0,0,0,0.5);
+    animation: fade-up .3s ease-out;
+  }
+
+  .toast{
+    background: var(--surface); border:1px solid var(--border);
+    border-left: 3px solid var(--flame);
+    padding: 12px 16px; border-radius: 10px;
+    box-shadow: 0 12px 32px -8px rgba(0,0,0,0.4);
+    display:flex; align-items:center; gap:12px;
+    animation: slide-in .3s ease-out;
+    min-width: 280px;
+  }
+  .toast.success{ border-left-color: var(--success); }
+  .toast.error{ border-left-color: var(--danger); }
+  .toast.info{ border-left-color: var(--info); }
+
+  .leaflet-container{ background: var(--surface-2) !important; font-family: 'Sora', sans-serif !important; border-radius: 12px; }
+  .leaflet-popup-content-wrapper{ background: var(--surface) !important; color: var(--text) !important; border:1px solid var(--border) !important; border-radius: 10px !important; }
+  .leaflet-popup-tip{ background: var(--surface) !important; }
+  .leaflet-control-zoom a{ background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+
+  @media (max-width: 768px){
+    .sidebar-mobile{ transform: translateX(-100%); }
+    .sidebar-mobile.open{ transform: translateX(0); }
+  }
+
+  .check{
+    appearance: none; width: 18px; height: 18px;
+    border: 1.5px solid var(--border-2); border-radius: 5px;
+    background: var(--surface-2); cursor: pointer; position: relative;
+    transition: all .2s;
+  }
+  .check:checked{ background: var(--flame); border-color: var(--flame); }
+  .check:checked::after{
+    content: '✓'; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%); color: white; font-size: 12px; font-weight: bold;
+  }
+
+  select.input{
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b92a8' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+    padding-right: 38px;
+  }
+
+  .section{ animation: fade-up .35s ease-out; }
+
+  .logo-mark{
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #ff6b35, #e5542b);
+    display:flex; align-items:center; justify-content:center;
+    color: white; font-weight: 700; font-size: 18px;
+    box-shadow: 0 8px 20px -4px rgba(255,107,53,0.5);
+  }
+
+  .avatar{
+    width: 36px; height: 36px; border-radius: 50%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight: 600; font-size: 13px; color: white;
+    background: linear-gradient(135deg, #06d4b4, #04a890);
+  }
+  .avatar.flame{ background: linear-gradient(135deg, #ff6b35, #e5542b); }
+  .avatar.purple{ background: linear-gradient(135deg, #a855f7, #7c3aed); }
+  .avatar.blue{ background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+  .avatar.pink{ background: linear-gradient(135deg, #ec4899, #be185d); }
+
+  /* Landing Page Premium Styles */
+  .hero-gradient-text{
+    background: linear-gradient(135deg, #ff6b35 0%, #ff8559 30%, #06d4b4 70%, #2ce0c4 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-size: 200% 200%;
+    animation: gradient-shift 6s ease infinite;
+  }
+  @keyframes gradient-shift{
+    0%,100%{ background-position: 0% 50%; }
+    50%{ background-position: 100% 50%; }
+  }
+
+  .tilt-card {
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s;
+    transform-style: preserve-3d;
+  }
+  
+  .glass-card{
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    transition: all .4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .glass-card:hover{ border-color: var(--flame); transform: translateY(-6px) scale(1.02); box-shadow: 0 16px 32px rgba(0,0,0,0.2); }
+
+  .scroll-indicator{ animation: scroll-down 1.5s ease-in-out infinite; }
+  @keyframes scroll-down{
+    0%{ transform: translateY(0); opacity:1; }
+    100%{ transform: translateY(12px); opacity:0; }
+  }
+
+  .marquee{
+    display: flex; overflow: hidden; gap: 4rem;
+    mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+  }
+  .marquee-track{
+    display: flex; gap: 4rem; animation: marquee 30s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes marquee{
+    from{ transform: translateX(0); }
+    to{ transform: translateX(-50%); }
+  }
+
+  .gradient-border{
+    position: relative;
+    background: var(--surface);
+  }
+  .gradient-border::before{
+    content:''; position:absolute; inset:0; padding:1px; border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255,107,53,0.5), rgba(6,212,180,0.5));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Floating Action Button */
+  .fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff6b35, #e5542b);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 8px 24px -4px rgba(255,107,53,0.6);
+    cursor: pointer;
+    z-index: 50;
+    transition: all 0.3s;
+  }
+  .fab:hover { transform: scale(1.1) rotate(90deg); }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="grid-bg-premium"></div>
+
+<!-- ====================== LANDING PAGE ====================== -->
+<div id="landing-page" class="relative z-10">
+  <!-- Nav -->
+  <nav id="landing-nav" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="logo-mark"><i class="fa-solid fa-truck-fast"></i></div>
+        <div>
+          <div class="text-lg font-bold tracking-tight">TransitOps</div>
+          <div class="text-[10px] text-slate-400 -mt-0.5 uppercase tracking-wider">India Smart Transport</div>
+        </div>
+      </div>
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#home" class="text-sm font-medium text-slate-300 hover:text-white transition">Home</a>
+        <a href="#about" class="text-sm font-medium text-slate-300 hover:text-white transition">About</a>
+        <a href="#services" class="text-sm font-medium text-slate-300 hover:text-white transition">Services</a>
+        <a href="#roles" class="text-sm font-medium text-slate-300 hover:text-white transition">Roles</a>
+        <a href="#contact" class="text-sm font-medium text-slate-300 hover:text-white transition">Contact</a>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="showAuth()" class="btn btn-ghost text-sm hidden sm:flex">Sign In</button>
+        <button onclick="showAuth('register')" class="btn btn-primary text-sm">Get Started <i class="fa-solid fa-arrow-right text-xs"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section id="home" class="relative min-h-screen flex items-center justify-center px-6 pt-24 pb-12">
+    <div class="relative z-10 max-w-5xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-8 reveal visible">
+        <span class="w-2 h-2 rounded-full bg-flame-500 animate-pulse"></span>
+        <span class="text-sm font-medium text-slate-300">AI-Powered Fleet Intelligence Platform</span>
+        <span class="text-xs text-flame-400 font-bold">v3.0</span>
+      </div>
+
+      <h1 class="text-5xl sm:text-6xl lg:text-7xl font-extrabold leading-[1.05] tracking-tight mb-6 reveal visible">
+        Command your entire<br/>
+        <span class="hero-gradient-text">transport operation</span><br/>
+        from one cockpit.
+      </h1>
+
+      <p class="text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed mb-10 reveal visible">
+        Digitize vehicles, drivers, dispatch, maintenance, and expenses — with real-time GPS tracking, automated compliance, and operational analytics that scale across India.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16 reveal visible">
+        <button onclick="showAuth('register')" class="btn btn-primary px-8 py-3 text-base">
+          <i class="fa-solid fa-rocket"></i> Launch Platform
+        </button>
+        <button onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})" class="btn btn-ghost px-8 py-3 text-base">
+          <i class="fa-solid fa-play"></i> Watch Demo
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto reveal visible">
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-3xl font-extrabold text-white">12</div>
+          <div class="text-xs text-slate-400 mt-1">Vehicles Managed</div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-3xl font-extrabold text-white">10</div>
+          <div class="text-xs text-slate-400 mt-1">Active Drivers</div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-3xl font-extrabold text-white">98%</div>
+          <div class="text-xs text-slate-400 mt-1">Fleet Utilization</div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-3xl font-extrabold text-white">24/7</div>
+          <div class="text-xs text-slate-400 mt-1">Live Monitoring</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 scroll-indicator">
+      <i class="fa-solid fa-chevron-down text-slate-500 text-xl"></i>
+    </div>
+  </section>
+
+  <!-- Marquee -->
+  <section class="py-8 border-y border-ink-500/50 overflow-hidden">
+    <div class="marquee">
+      <div class="marquee-track">
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-truck text-flame-500"></i> Fleet Management</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-route text-aqua-500"></i> Smart Dispatch</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-satellite-dish text-flame-500"></i> Live GPS Tracking</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-shield-halved text-aqua-500"></i> Compliance & Safety</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-chart-line text-flame-500"></i> Analytics & ROI</span>
+      </div>
+      <div class="marquee-track" aria-hidden="true">
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-truck text-flame-500"></i> Fleet Management</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-route text-aqua-500"></i> Smart Dispatch</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-satellite-dish text-flame-500"></i> Live GPS Tracking</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-shield-halved text-aqua-500"></i> Compliance & Safety</span>
+        <span class="text-2xl font-bold text-slate-700 flex items-center gap-3"><i class="fa-solid fa-chart-line text-flame-500"></i> Analytics & ROI</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="about" class="relative py-24 px-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="grid lg:grid-cols-2 gap-16 items-center">
+        <div class="reveal">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-flame-500/10 border border-flame-500/30 text-flame-400 text-xs font-semibold mb-6">
+            <i class="fa-solid fa-circle-info"></i> About TransitOps
+          </div>
+          <h2 class="text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight mb-6">
+            The end-to-end platform for <span class="hero-gradient-text">modern fleets</span>
+          </h2>
+          <p class="text-slate-400 text-lg leading-relaxed mb-6">
+            Many logistics companies still rely on spreadsheets and manual logbooks. This leads to scheduling conflicts, underutilized vehicles, missed maintenance, expired licenses, and poor visibility.
+          </p>
+          <p class="text-slate-400 text-lg leading-relaxed mb-8">
+            TransitOps centralizes the complete lifecycle of transport operations — from vehicle registration and driver management to dispatching, maintenance, fuel logging, and analytics — in one beautiful, intelligent cockpit.
+          </p>
+        </div>
+
+        <div class="reveal relative">
+          <div class="relative glass-card rounded-3xl p-6 gradient-border">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+              </div>
+              <div class="text-xs text-slate-500 font-mono">transitops.app/dashboard</div>
+            </div>
+            <div class="space-y-3">
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-flame-500/10 border border-flame-500/30 rounded-xl p-3">
+                  <div class="text-xs text-slate-400">Active</div>
+                  <div class="text-xl font-bold text-flame-400">4</div>
+                </div>
+                <div class="bg-aqua-500/10 border border-aqua-500/30 rounded-xl p-3">
+                  <div class="text-xs text-slate-400">Available</div>
+                  <div class="text-xl font-bold text-aqua-400">6</div>
+                </div>
+                <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">
+                  <div class="text-xs text-slate-400">In Shop</div>
+                  <div class="text-xl font-bold text-amber-400">2</div>
+                </div>
+              </div>
+              <div class="bg-ink-700/50 rounded-xl p-4 h-32 flex items-end gap-2">
+                <div class="flex-1 bg-gradient-to-t from-flame-500 to-flame-400 rounded-t" style="height:60%"></div>
+                <div class="flex-1 bg-gradient-to-t from-flame-500 to-flame-400 rounded-t" style="height:80%"></div>
+                <div class="flex-1 bg-gradient-to-t from-flame-500 to-flame-400 rounded-t" style="height:45%"></div>
+                <div class="flex-1 bg-gradient-to-t from-aqua-500 to-aqua-400 rounded-t" style="height:70%"></div>
+                <div class="flex-1 bg-gradient-to-t from-aqua-500 to-aqua-400 rounded-t" style="height:90%"></div>
+                <div class="flex-1 bg-gradient-to-t from-aqua-500 to-aqua-400 rounded-t" style="height:55%"></div>
+                <div class="flex-1 bg-gradient-to-t from-purple-500 to-purple-400 rounded-t" style="height:75%"></div>
+              </div>
+              <div class="flex items-center gap-2 p-3 bg-ink-700/50 rounded-xl">
+                <div class="vehicle-marker" style="width:28px;height:28px;font-size:10px;"><i class="fa-solid fa-truck"></i></div>
+                <div class="flex-1">
+                  <div class="text-xs font-semibold">GJ-01-AB-1234 → Surat, GJ</div>
+                  <div class="text-[10px] text-slate-400">65 km/h · 260 km route</div>
+                </div>
+                <span class="text-xs text-emerald-400 font-mono">LIVE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Services -->
+  <section id="services" class="relative py-24 px-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-aqua-500/10 border border-aqua-500/30 text-aqua-400 text-xs font-semibold mb-6">
+          <i class="fa-solid fa-cube"></i> Platform Capabilities
+        </div>
+        <h2 class="text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">Everything your fleet needs</h2>
+        <p class="text-slate-400 text-lg max-w-2xl mx-auto">Eight integrated modules that work together seamlessly to run your entire transport operation.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal">
+          <div class="w-12 h-12 rounded-xl bg-flame-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-truck text-flame-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">Vehicle Registry</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Master list with unique registration, capacity, odometer, cost tracking, and lifecycle status.</p>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.1s">
+          <div class="w-12 h-12 rounded-xl bg-aqua-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-id-card text-aqua-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">Driver Management</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Profiles with license categories, expiry tracking, safety scores, and availability status.</p>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.2s">
+          <div class="w-12 h-12 rounded-xl bg-purple-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-route text-purple-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">Trip Dispatch</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Create, dispatch, complete, or cancel trips with automated status transitions.</p>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.3s">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-satellite-dish text-emerald-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">Live GPS Tracking</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Real-time vehicle location on interactive maps with speed and route monitoring.</p>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal">
+          <div class="w-12 h-12 rounded-xl bg-amber-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-screwdriver-wrench text-amber-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">Maintenance</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Service logs with automatic vehicle status changes and restoration on completion.</p>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.1s">
+          <div class="w-12 h-12 rounded-xl bg-flame-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-gas-pump text-flame-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">Fuel & Expenses</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Fuel logs, tolls, and operational costs with automatic total cost computation.</p>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.2s">
+          <div class="w-12 h-12 rounded-xl bg-aqua-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-chart-column text-aqua-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">Reports & Analytics</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Fuel efficiency, utilization, operational costs, and vehicle ROI with CSV export.</p>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.3s">
+          <div class="w-12 h-12 rounded-xl bg-pink-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-brain text-pink-400 text-xl"></i>
+          </div>
+          <h3 class="font-bold text-lg mb-2">AI Insights</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">Predictive maintenance, optimal route suggestions, and automated compliance alerts.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Roles -->
+  <section id="roles" class="relative py-24 px-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-semibold mb-6">
+          <i class="fa-solid fa-users"></i> Role-Based Access Control
+        </div>
+        <h2 class="text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">Built for every team member</h2>
+        <p class="text-slate-400 text-lg max-w-2xl mx-auto">Each role gets a tailored dashboard and permissions. See what you can do.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal">
+          <div class="w-14 h-14 rounded-2xl bg-flame-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-truck text-flame-400 text-2xl"></i>
+          </div>
+          <h3 class="font-bold text-xl mb-2">Fleet Manager</h3>
+          <p class="text-sm text-slate-400 mb-4">Full access to all modules and operations.</p>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Vehicle CRUD</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Driver Management</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Trip Dispatch</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Maintenance & Expenses</li>
+          </ul>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.1s">
+          <div class="w-14 h-14 rounded-2xl bg-aqua-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-route text-aqua-400 text-2xl"></i>
+          </div>
+          <h3 class="font-bold text-xl mb-2">Dispatcher</h3>
+          <p class="text-sm text-slate-400 mb-4">Create and dispatch trips efficiently.</p>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Create & Dispatch Trips</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> View Vehicles & Drivers</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Live GPS Tracking</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-slate-600"></i> No vehicle edits</li>
+          </ul>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.2s">
+          <div class="w-14 h-14 rounded-2xl bg-purple-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-shield-halved text-purple-400 text-2xl"></i>
+          </div>
+          <h3 class="font-bold text-xl mb-2">Safety Officer</h3>
+          <p class="text-sm text-slate-400 mb-4">Ensure driver compliance and safety.</p>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Driver CRUD</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> License Tracking</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Safety Score Updates</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-slate-600"></i> No financial access</li>
+          </ul>
+        </div>
+
+        <div class="tilt-card glass-card rounded-2xl p-6 reveal" style="transition-delay:0.3s">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 flex items-center justify-center mb-4">
+            <i class="fa-solid fa-chart-pie text-emerald-400 text-2xl"></i>
+          </div>
+          <h3 class="font-bold text-xl mb-2">Financial Analyst</h3>
+          <p class="text-sm text-slate-400 mb-4">Track expenses, fuel, and profitability.</p>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Fuel & Expense Logging</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Full Reports & Analytics</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> ROI Analysis</li>
+            <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-slate-600"></i> No trip dispatch</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="relative py-24 px-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center mb-16 reveal">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-flame-500/10 border border-flame-500/30 text-flame-400 text-xs font-semibold mb-6">
+          <i class="fa-solid fa-envelope"></i> Get In Touch
+        </div>
+        <h2 class="text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">Ready to transform your fleet?</h2>
+        <p class="text-slate-400 text-lg max-w-2xl mx-auto">Join the platform that's redefining transport operations. Request a demo or sign up today.</p>
+      </div>
+
+      <div class="grid lg:grid-cols-5 gap-8">
+        <div class="lg:col-span-2 space-y-4 reveal">
+          <div class="glass-card rounded-2xl p-5">
+            <div class="w-10 h-10 rounded-lg bg-flame-500/15 flex items-center justify-center mb-3">
+              <i class="fa-solid fa-location-dot text-flame-400"></i>
+            </div>
+            <div class="font-semibold text-sm"> Headquarters</div>
+            <div class="text-xs text-slate-400 mt-1">Cyber City, Gandhinagar, Gujarat 382010</div>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <div class="w-10 h-10 rounded-lg bg-aqua-500/15 flex items-center justify-center mb-3">
+              <i class="fa-solid fa-phone text-aqua-400"></i>
+            </div>
+            <div class="font-semibold text-sm">Phone</div>
+            <div class="text-xs text-slate-400 mt-1">+91 98256 12345</div>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <div class="w-10 h-10 rounded-lg bg-purple-500/15 flex items-center justify-center mb-3">
+              <i class="fa-solid fa-envelope text-purple-400"></i>
+            </div>
+            <div class="font-semibold text-sm">Email</div>
+            <div class="text-xs text-slate-400 mt-1">hello@transitops.in</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3 reveal">
+          <form id="contact-form" class="glass-card rounded-2xl p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5">Name</label>
+                <input type="text" class="input" placeholder="Aarav Patel" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5">Email</label>
+                <input type="email" class="input" placeholder="aarav@company.in" required>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-300 mb-1.5">Company</label>
+              <input type="text" class="input" placeholder="Acme Logistics India">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-300 mb-1.5">Message</label>
+              <textarea class="input" rows="4" placeholder="Tell us about your fleet..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary w-full py-3">
+              <i class="fa-solid fa-paper-plane"></i> Send Message
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-ink-500/50 py-12 px-6">
+    <div class="max-w-7xl mx-auto text-center text-xs text-slate-500">
+      <div class="mb-4 flex items-center gap-3 justify-center">
+        <div class="logo-mark"><i class="fa-solid fa-truck-fast"></i></div>
+        <div class="text-left">
+          <div class="text-base font-bold text-slate-300">TransitOps</div>
+          <div class="text-[10px] text-slate-500 -mt-0.5 uppercase tracking-wider">Smart Transport India</div>
+        </div>
+      </div>
+      <p>© 2024 TransitOps. All rights reserved. Built for the Hackathon.</p>
+    </div>
+  </footer>
+</div>
+
+<!-- ====================== AUTH PAGE ====================== -->
+<div id="auth-page" class="hidden min-h-screen flex relative z-10">
+  <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden" style="background: linear-gradient(135deg, #070a12 0%, #0d111c 50%, #131826 100%);">
+    <div class="grid-bg-premium absolute inset-0"></div>
+    <div class="relative z-10 flex flex-col justify-between p-12 w-full">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="showLanding()">
+        <div class="logo-mark"><i class="fa-solid fa-truck-fast"></i></div>
+        <div>
+          <div class="text-xl font-bold tracking-tight">TransitOps</div>
+          <div class="text-xs text-slate-400 -mt-0.5">Smart Transport Operations</div>
+        </div>
+      </div>
+
+      <div class="space-y-8">
+        <div>
+          <h1 class="text-5xl font-extrabold leading-tight tracking-tight">
+            Command your<br/>
+            <span class="hero-gradient-text">entire fleet</span><br/>
+            from one cockpit.
+          </h1>
+          <p class="text-slate-400 mt-6 text-lg max-w-md leading-relaxed">
+            Digitize vehicles, drivers, dispatch, maintenance and expenses — with real-time GPS tracking, automated compliance, and operational analytics.
+          </p>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500">© 2024 TransitOps. Built for the Hackathon.</div>
+    </div>
+  </div>
+
+  <div class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative">
+    <div class="w-full max-w-md relative z-10">
+      <button onclick="showLanding()" class="text-slate-400 hover:text-flame-400 text-sm mb-6 flex items-center gap-2 transition">
+        <i class="fa-solid fa-arrow-left"></i> Back to home
+      </button>
+
+      <div class="lg:hidden flex items-center gap-3 mb-8">
+        <div class="logo-mark"><i class="fa-solid fa-truck-fast"></i></div>
+        <div>
+          <div class="text-xl font-bold">TransitOps</div>
+          <div class="text-xs text-slate-400 -mt-0.5">Smart Transport Operations</div>
+        </div>
+      </div>
+
+      <div class="mb-8">
+        <h2 id="auth-title" class="text-3xl font-extrabold tracking-tight">Welcome back</h2>
+        <p id="auth-subtitle" class="text-slate-400 mt-2">Sign in to your operations cockpit.</p>
+      </div>
+
+      <div class="flex gap-1 p-1 rounded-xl bg-ink-700/50 border border-ink-500 mb-6">
+        <button id="tab-login" class="flex-1 py-2 rounded-lg text-sm font-semibold bg-flame-500 text-white transition">Sign In</button>
+        <button id="tab-register" class="flex-1 py-2 rounded-lg text-sm font-semibold text-slate-400 transition">Create Account</button>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Email Address</label>
+          <div class="relative">
+            <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+            <input type="email" id="login-email" class="input pl-10" placeholder="you@company.in" required>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+            <input type="password" id="login-password" class="input pl-10 pr-10" placeholder="••••••••" required>
+            <button type="button" onclick="togglePassword('login-password', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-sm">
+          <label class="flex items-center gap-2 cursor-pointer text-slate-400">
+            <input type="checkbox" class="check" checked> Remember me
+          </label>
+          <a href="#" onclick="toast('Password reset link sent to your email','info');return false;" class="text-flame-400 hover:text-flame-300 font-medium">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary w-full py-3">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In Securely
+        </button>
+      </form>
+
+      <form id="register-form" class="space-y-4 hidden">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Full Name</label>
+            <input type="text" id="reg-name" class="input" placeholder="Aarav Patel" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Contact</label>
+            <input type="text" id="reg-contact" class="input" placeholder="+91 98256 12345" required>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Email Address</label>
+          <input type="email" id="reg-email" class="input" placeholder="you@company.in" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Password</label>
+          <input type="password" id="reg-password" class="input" placeholder="Min. 6 characters" required minlength="6">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-2">Select Your Role</label>
+          <div class="grid grid-cols-2 gap-2" id="role-selector">
+            <label class="role-card cursor-pointer">
+              <input type="radio" name="role" value="fleet_manager" class="hidden" checked>
+              <div class="p-3 rounded-xl border border-ink-500 hover:border-flame-500/50 transition text-center">
+                <i class="fa-solid fa-truck text-flame-400 text-lg"></i>
+                <div class="text-xs font-semibold mt-1.5">Fleet Manager</div>
+              </div>
+            </label>
+            <label class="role-card cursor-pointer">
+              <input type="radio" name="role" value="dispatcher" class="hidden">
+              <div class="p-3 rounded-xl border border-ink-500 hover:border-flame-500/50 transition text-center">
+                <i class="fa-solid fa-route text-aqua-400 text-lg"></i>
+                <div class="text-xs font-semibold mt-1.5">Dispatcher</div>
+              </div>
+            </label>
+            <label class="role-card cursor-pointer">
+              <input type="radio" name="role" value="safety_officer" class="hidden">
+              <div class="p-3 rounded-xl border border-ink-500 hover:border-flame-500/50 transition text-center">
+                <i class="fa-solid fa-shield-halved text-purple-400 text-lg"></i>
+                <div class="text-xs font-semibold mt-1.5">Safety Officer</div>
+              </div>
+            </label>
+            <label class="role-card cursor-pointer">
+              <input type="radio" name="role" value="financial_analyst" class="hidden">
+              <div class="p-3 rounded-xl border border-ink-500 hover:border-flame-500/50 transition text-center">
+                <i class="fa-solid fa-chart-pie text-emerald-400 text-lg"></i>
+                <div class="text-xs font-semibold mt-1.5">Financial Analyst</div>
+              </div>
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full py-3">
+          <i class="fa-solid fa-user-plus"></i> Create Account
+        </button>
+      </form>
+
+      <div class="mt-6 pt-6 border-t border-ink-500">
+        <div class="text-xs text-slate-500 mb-3 font-semibold uppercase tracking-wider">Quick Demo Access</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="quickLogin('fleet@transitops.in','demo123')" class="btn btn-ghost text-xs py-2">
+            <i class="fa-solid fa-truck text-flame-400"></i> Fleet Manager
+          </button>
+          <button onclick="quickLogin('dispatch@transitops.in','demo123')" class="btn btn-ghost text-xs py-2">
+            <i class="fa-solid fa-route text-aqua-400"></i> Dispatcher
+          </button>
+          <button onclick="quickLogin('safety@transitops.in','demo123')" class="btn btn-ghost text-xs py-2">
+            <i class="fa-solid fa-shield-halved text-purple-400"></i> Safety Officer
+          </button>
+          <button onclick="quickLogin('finance@transitops.in','demo123')" class="btn btn-ghost text-xs py-2">
+            <i class="fa-solid fa-chart-pie text-emerald-400"></i> Financial Analyst
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====================== MAIN APP ====================== -->
+<div id="app" class="hidden min-h-screen relative z-10">
+  <aside id="sidebar" class="fixed left-0 top-0 bottom-0 w-64 glass-strong border-r border-ink-500 z-40 flex flex-col transition-transform sidebar-mobile">
+    <div class="p-5 border-b border-ink-500">
+      <div class="flex items-center gap-3">
+        <div class="logo-mark"><i class="fa-solid fa-truck-fast"></i></div>
+        <div>
+          <div class="text-base font-bold tracking-tight">TransitOps</div>
+          <div class="text-[10px] text-slate-400 -mt-0.5 uppercase tracking-wider">Operations Cockpit</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="nav-menu">
+      <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-3 py-2">Operations</div>
+      <div class="nav-item active" data-section="dashboard"><i class="fa-solid fa-gauge-high w-5"></i> Dashboard</div>
+      <div class="nav-item" data-section="vehicles" data-roles="fleet_manager,dispatcher,safety_officer,financial_analyst"><i class="fa-solid fa-truck w-5"></i> Vehicle Registry</div>
+      <div class="nav-item" data-section="drivers" data-roles="fleet_manager,dispatcher,safety_officer,financial_analyst"><i class="fa-solid fa-id-card w-5"></i> Driver Management</div>
+      <div class="nav-item" data-section="trips" data-roles="fleet_manager,dispatcher"><i class="fa-solid fa-route w-5"></i> Trip Dispatch</div>
+      <div class="nav-item" data-section="gps" data-roles="fleet_manager,dispatcher,safety_officer"><i class="fa-solid fa-satellite-dish w-5"></i> Live GPS Tracking</div>
+
+      <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-3 py-2 mt-3">Assets</div>
+      <div class="nav-item" data-section="maintenance" data-roles="fleet_manager,financial_analyst"><i class="fa-solid fa-screwdriver-wrench w-5"></i> Maintenance</div>
+      <div class="nav-item" data-section="expenses" data-roles="fleet_manager,financial_analyst"><i class="fa-solid fa-gas-pump w-5"></i> Fuel & Expenses</div>
+      <div class="nav-item" data-section="reports" data-roles="fleet_manager,financial_analyst,dispatcher,safety_officer"><i class="fa-solid fa-chart-column w-5"></i> Reports & Analytics</div>
+
+      <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-3 py-2 mt-3">System</div>
+      <div class="nav-item" data-section="settings"><i class="fa-solid fa-gear w-5"></i> Settings</div>
+    </nav>
+
+    <div class="p-3 border-t border-ink-500">
+      <div class="glass rounded-xl p-3 flex items-center gap-3">
+        <div id="user-avatar" class="avatar flame">AP</div>
+        <div class="flex-1 min-w-0">
+          <div id="user-name" class="text-sm font-semibold truncate">Aarav Patel</div>
+          <div id="user-role" class="text-xs text-slate-400 truncate">Fleet Manager</div>
+        </div>
+        <button onclick="Auth.logout()" class="text-slate-400 hover:text-danger p-2 rounded-lg hover:bg-ink-700 transition" title="Sign out">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+  <div class="md:ml-64 min-h-screen flex flex-col">
+    <header class="sticky top-0 z-20 glass border-b border-ink-500 px-4 sm:px-6 py-3 flex items-center gap-4">
+      <button onclick="toggleSidebar()" class="md:hidden text-slate-300 text-lg"><i class="fa-solid fa-bars"></i></button>
+      <div class="flex-1 min-w-0">
+        <h1 id="page-title" class="text-lg sm:text-xl font-bold tracking-tight truncate">Dashboard</h1>
+        <p id="page-subtitle" class="text-xs text-slate-400 hidden sm:block">Real-time overview of your transport operations</p>
+      </div>
+
+      <div class="relative hidden lg:block">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+        <input type="text" id="global-search" placeholder="Search anything..." class="input pl-9 py-2 text-sm w-72">
+      </div>
+
+      <button onclick="showNotifications()" class="relative text-slate-400 hover:text-flame-400 p-2 rounded-lg hover:bg-ink-700 transition">
+        <i class="fa-solid fa-bell text-lg"></i>
+        <span id="notif-count" class="absolute top-1 right-1 w-4 h-4 bg-flame-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">3</span>
+      </button>
+
+      <button onclick="toggleTheme()" class="text-slate-400 hover:text-flame-400 p-2 rounded-lg hover:bg-ink-700 transition">
+        <i id="theme-icon" class="fa-solid fa-moon text-lg"></i>
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot text-emerald-500"></span>
+        <span class="text-xs font-semibold text-emerald-400">LIVE</span>
+      </div>
+    </header>
+
+    <main id="content" class="flex-1 p-4 sm:p-6 lg:p-8"></main>
+  </div>
+  
+  <!-- Floating Action Button for Quick Actions -->
+  <div class="fab" onclick="navigate('trips');setTimeout(openTripModal, 300);" title="Quick Create Trip">
+    <i class="fa-solid fa-plus"></i>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="fixed bottom-6 right-6 z-[200] space-y-2"></div>
+
+<script>
+/* ============================================================
+   TRANSITOPS — Premium Fleet Operations Platform (India/Gujarat)
+   ============================================================ */
+
+/* ---------- PERMISSIONS MATRIX ---------- */
+const PERMISSIONS = {
+  fleet_manager: { vehicles: 'crud', drivers: 'crud', trips: 'crud', maintenance: 'crud', expenses: 'crud', reports: 'r', gps: 'r', settings: 'r' },
+  dispatcher: { vehicles: 'r', drivers: 'r', trips: 'crud', maintenance: 'r', expenses: 'r', reports: 'r', gps: 'r', settings: 'r' },
+  safety_officer: { vehicles: 'r', drivers: 'crud', trips: 'r', maintenance: 'r', expenses: 'none', reports: 'r', gps: 'r', settings: 'r' },
+  financial_analyst: { vehicles: 'r', drivers: 'r', trips: 'r', maintenance: 'r', expenses: 'crud', reports: 'r', gps: 'none', settings: 'r' }
+};
+
+function can(section, action){
+  if(!state.currentUser) return false;
+  const perm = PERMISSIONS[state.currentUser.role]?.[section] || 'none';
+  if(perm === 'none') return false;
+  if(perm === 'r') return action === 'r' || action === 'read';
+  if(perm === 'crud') return true;
+  return false;
+}
+function canCreate(section){ return can(section, 'c'); }
+function canEdit(section){ return can(section, 'u'); }
+function canDelete(section){ return can(section, 'd'); }
+function canAccess(section){
+  if(!state.currentUser) return false;
+  const perm = PERMISSIONS[state.currentUser.role]?.[section] || 'none';
+  return perm !== 'none';
+}
+
+/* ---------- SEED DATA (India/Gujarat Context) ---------- */
+const SEED = {
+  users: [
+    { id:'u1', name:'Aarav Patel', email:'fleet@transitops.in', password:'demo123', role:'fleet_manager', contact:'+91-98256-11111', avatar:'AP', avatarColor:'flame' },
+    { id:'u2', name:'Diya Sharma', email:'dispatch@transitops.in', password:'demo123', role:'dispatcher', contact:'+91-98256-22222', avatar:'DS', avatarColor:'aqua' },
+    { id:'u3', name:'Rohan Mehta', email:'safety@transitops.in', password:'demo123', role:'safety_officer', contact:'+91-98256-33333', avatar:'RM', avatarColor:'purple' },
+    { id:'u4', name:'Ananya Iyer', email:'finance@transitops.in', password:'demo123', role:'financial_analyst', contact:'+91-98256-44444', avatar:'AI', avatarColor:'blue' },
+  ],
+  vehicles: [
+    { id:'v1', regNumber:'GJ-01-AB-1234', name:'Tata LPT 1613', type:'Heavy Truck', maxCapacity:16000, odometer:145320, acqCost:2500000, status:'On Trip', region:'North Gujarat', lat:23.0225, lng:72.5714, targetLat:22.3039, targetLng:70.8022 }, // Amdavad to Rajkot
+    { id:'v2', regNumber:'GJ-01-CD-5678', name:'Ashok Leyland 1616', type:'Heavy Truck', maxCapacity:18000, odometer:98230, acqCost:2800000, status:'Available', region:'South Gujarat', lat:21.1702, lng:72.8311 }, // Surat
+    { id:'v3', regNumber:'GJ-05-EF-9012', name:'Mahindra Bolero Pickup', type:'Pickup', maxCapacity:1500, odometer:67450, acqCost:1200000, status:'Available', region:'Saurashtra', lat:22.3039, lng:70.8022 }, // Rajkot
+    { id:'v4', regNumber:'GJ-03-GH-3456', name:'Eicher Pro 3015', type:'Heavy Truck', maxCapacity:15000, odometer:89120, acqCost:2650000, status:'In Shop', region:'Central Gujarat', lat:22.3072, lng:73.1812 }, // Vadodara
+    { id:'v5', regNumber:'GJ-01-IJ-7890', name:'Tata Ace', type:'Mini Truck', maxCapacity:1000, odometer:201540, acqCost:800000, status:'On Trip', region:'North Gujarat', lat:23.2156, lng:72.6369, targetLat:22.3072, targetLng:73.1812 }, // Gandhinagar to Vadodara
+    { id:'v6', regNumber:'GJ-02-KL-1122', name:'Maruti Suzuki Eeco', type:'Van', maxCapacity:600, odometer:34210, acqCost:600000, status:'Available', region:'South Gujarat', lat:20.9367, lng:70.9524 }, // Valsad
+    { id:'v7', regNumber:'GJ-01-MN-3344', name:'BharatBenz 3123', type:'Heavy Truck', maxCapacity:25000, odometer:178900, acqCost:3500000, status:'On Trip', region:'Saurashtra', lat:21.6417, lng:69.6293, targetLat:22.0333, targetLng:71.6667 }, // Somnath to Bhavnagar
+    { id:'v8', regNumber:'GJ-04-OP-5566', name:'Tata 407', type:'Mini Truck', maxCapacity:2500, odometer:52340, acqCost:1100000, status:'Available', region:'Central Gujarat', lat:22.6820, lng:72.8660 }, // Nadiad
+  ],
+  drivers: [
+    { id:'d1', name:'Vikram Solanki', license:'GJ0120200001234', licenseCategory:'Heavy Commercial (HC)', licenseExpiry:'2026-08-15', contact:'+91-98256-1001', safetyScore:92, status:'On Trip' },
+    { id:'d2', name:'Suresh Rabari', license:'GJ0520190005678', licenseCategory:'Heavy Commercial (HC)', licenseExpiry:'2025-12-30', contact:'+91-98256-1002', safetyScore:88, status:'Available' },
+    { id:'d3', name:'Kishore Darji', license:'GJ0320210009012', licenseCategory:'Light Motor (LMV)', licenseExpiry:'2025-11-08', contact:'+91-98256-1003', safetyScore:76, status:'On Trip' },
+    { id:'d4', name:'Mahesh Vaghela', license:'GJ0120180003456', licenseCategory:'Heavy Commercial (HC)', licenseExpiry:'2027-03-22', contact:'+91-98256-1004', safetyScore:95, status:'Available' },
+    { id:'d5', name:'Ramesh Parmar', license:'GJ0220170007890', licenseCategory:'Medium (MGV)', licenseExpiry:'2024-09-15', contact:'+91-98256-1005', safetyScore:65, status:'Suspended' },
+    { id:'d6', name:'Jayesh Trivedi', license:'GJ0420200002345', licenseCategory:'Heavy Commercial (HC)', licenseExpiry:'2026-06-18', contact:'+91-98256-1006', safetyScore:89, status:'Off Duty' },
+    { id:'d7', name:'Hardik Joshi', license:'GJ0120210006789', licenseCategory:'Light Motor (LMV)', licenseExpiry:'2025-10-25', contact:'+91-98256-1007', safetyScore:84, status:'Available' },
+    { id:'d8', name:'Nilesh Shah', license:'GJ0520190001122', licenseCategory:'Heavy Commercial (HC)', licenseExpiry:'2026-01-12', contact:'+91-98256-1008', safetyScore:91, status:'On Trip' },
+  ],
+  trips: [
+    { id:'t1', code:'TRP-2024-001', source:'Ahmedabad, GJ', destination:'Rajkot, GJ', vehicleId:'v1', driverId:'d1', cargoWeight:14000, plannedDistance:260, status:'Dispatched', createdAt:'2024-11-20T08:00', startedAt:'2024-11-20T08:30', completedAt:null, finalOdometer:null, fuelConsumed:null, revenue:45000 },
+    { id:'t2', code:'TRP-2024-002', source:'Gandhinagar, GJ', destination:'Vadodara, GJ', vehicleId:'v5', driverId:'d3', cargoWeight:800, plannedDistance:140, status:'Dispatched', createdAt:'2024-11-20T09:00', startedAt:'2024-11-20T09:15', completedAt:null, finalOdometer:null, fuelConsumed:null, revenue:12000 },
+    { id:'t3', code:'TRP-2024-003', source:'Somnath, GJ', destination:'Bhavnagar, GJ', vehicleId:'v7', driverId:'d8', cargoWeight:22000, plannedDistance:200, status:'Dispatched', createdAt:'2024-11-20T10:00', startedAt:'2024-11-20T10:20', completedAt:null, finalOdometer:null, fuelConsumed:null, revenue:65000 },
+    { id:'t4', code:'TRP-2024-004', source:'Surat, GJ', destination:'Valsad, GJ', vehicleId:'v2', driverId:'d2', cargoWeight:15000, plannedDistance:95, status:'Draft', createdAt:'2024-11-20T14:00', startedAt:null, completedAt:null, finalOdometer:null, fuelConsumed:null, revenue:28000 },
+    { id:'t5', code:'TRP-2024-005', source:'Ahmedabad, GJ', destination:'Surat, GJ', vehicleId:'v3', driverId:'d4', cargoWeight:1200, plannedDistance:260, status:'Completed', createdAt:'2024-11-18T07:00', startedAt:'2024-11-18T07:30', completedAt:'2024-11-18T16:00', finalOdometer:67900, fuelConsumed:35, revenue:18000 },
+    { id:'t6', code:'TRP-2024-006', source:'Rajkot, GJ', destination:'Jamnagar, GJ', vehicleId:'v6', driverId:'d7', cargoWeight:500, plannedDistance:90, status:'Completed', createdAt:'2024-11-17T09:00', startedAt:'2024-11-17T09:20', completedAt:'2024-11-17T13:00', finalOdometer:34380, fuelConsumed:8, revenue:7500 },
+    { id:'t7', code:'TRP-2024-007', source:'Vadodara, GJ', destination:'Ahmedabad, GJ', vehicleId:'v8', driverId:'d6', cargoWeight:2000, plannedDistance:110, status:'Cancelled', createdAt:'2024-11-16T08:00', startedAt:null, completedAt:null, finalOdometer:null, fuelConsumed:null, revenue:0 },
+  ],
+  maintenance: [
+    { id:'m1', vehicleId:'v4', type:'Brake Service', description:'Front brake pad replacement and rotor resurfacing', cost:12500, startDate:'2024-11-18', endDate:null, status:'Open', mechanic:'Bosch Service Center Vadodara' },
+    { id:'m2', vehicleId:'v6', type:'Oil Change', description:'Routine 5000-km oil and filter change', cost:2800, startDate:'2024-11-15', endDate:'2024-11-15', status:'Closed', mechanic:'Maruti True Value' },
+    { id:'m3', vehicleId:'v1', type:'Tire Rotation', description:'Rotated all 10 wheels, balanced front axles', cost:1500, startDate:'2024-10-28', endDate:'2024-10-28', status:'Closed', mechanic:'Tata Motors Ahmedabad' },
+    { id:'m4', vehicleId:'v5', type:'Transmission Service', description:'Fluid flush and filter replacement', cost:4500, startDate:'2024-10-20', endDate:'2024-10-21', status:'Closed', mechanic:'Local Garage' },
+  ],
+  fuelLogs: [
+    { id:'f1', vehicleId:'v1', liters:80, cost:8000, date:'2024-11-19', station:'Indian Oil, Ahmedabad' },
+    { id:'f2', vehicleId:'v5', liters:25, cost:2500, date:'2024-11-19', station:'HP Petrol Pump, Gandhinagar' },
+    { id:'f3', vehicleId:'v7', liters:100, cost:10000, date:'2024-11-18', station:'BPCL, Somnath Highway' },
+    { id:'f4', vehicleId:'v1', liters:85, cost:8500, date:'2024-11-15', station:'Indian Oil, Ahmedabad' },
+    { id:'f5', vehicleId:'v3', liters:30, cost:3000, date:'2024-11-14', station:'Reliance Fuel, Rajkot' },
+  ],
+  expenses: [
+    { id:'e1', vehicleId:'v1', type:'Toll', amount:400, date:'2024-11-19', description:'GSPC Toll Plaza' },
+    { id:'e2', vehicleId:'v5', type:'Toll', amount:200, date:'2024-11-18', description:'Narmada Bridge Toll' },
+    { id:'e3', vehicleId:'v3', type:'Maintenance', amount:2800, date:'2024-11-15', description:'Oil change' },
+    { id:'e4', vehicleId:'v1', type:'Toll', amount:350, date:'2024-11-17', description:'Expressway Toll' },
+    { id:'e5', vehicleId:'v7', type:'Other', amount:1500, date:'2024-11-14', description:'Wash and detail' },
+  ]
+};
+
+/* ---------- STATE ---------- */
+const state = {
+  currentUser: null,
+  currentSection: 'dashboard',
+  data: null,
+  theme: 'dark',
+  map: null,
+  vehicleMarkers: {},
+  charts: {},
+  filters: {}
+};
+
+/* ---------- DB LAYER ---------- */
+const DB = {
+  key: 'transitops_db_v3_india',
+  sessionKey: 'transitops_session_v3_india',
+  init(){
+    const stored = localStorage.getItem(this.key);
+    if(stored){
+      try { state.data = JSON.parse(stored); }
+      catch(e){ state.data = JSON.parse(JSON.stringify(SEED)); this.save(); }
+    } else {
+      state.data = JSON.parse(JSON.stringify(SEED));
+      this.save();
+    }
+  },
+  save(){ localStorage.setItem(this.key, JSON.stringify(state.data)); },
+  reset(){ state.data = JSON.parse(JSON.stringify(SEED)); this.save(); }
+};
+
+/* ---------- UTILS ---------- */
+const Utils = {
+  uuid(){ return 'x' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); },
+  fmtCurrency(n){ return '₹' + (n||0).toLocaleString('en-IN', { maximumFractionDigits: 0 }); },
+  fmtNumber(n){ return (n||0).toLocaleString('en-IN'); },
+  fmtDate(d){
+    if(!d) return '—';
+    const date = new Date(d);
+    return date.toLocaleDateString('en-IN', { month:'short', day:'numeric', year:'numeric' });
+  },
+  fmtDateInput(d){
+    if(!d) return '';
+    return new Date(d).toISOString().split('T')[0];
+  },
+  daysUntil(date){
+    if(!date) return null;
+    const diff = new Date(date) - new Date();
+    return Math.ceil(diff / (1000*60*60*24));
+  },
+  isLicenseExpired(driver){ return new Date(driver.licenseExpiry) < new Date(); },
+  isLicenseExpiringSoon(driver, days=30){
+    const d = this.daysUntil(driver.licenseExpiry);
+    return d !== null && d >= 0 && d <= days;
+  },
+  exportCSV(filename, rows){
+    if(!rows.length) return;
+    const headers = Object.keys(rows[0]);
+    const csv = [
+      headers.join(','),
+      ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g,'""')}"`).join(','))
+    ].join('\n');
+    const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('CSV exported successfully', 'success');
+  },
+  vehicleById(id){ return state.data.vehicles.find(v => v.id === id); },
+  driverById(id){ return state.data.drivers.find(d => d.id === id); },
+  avatarColor(name){
+    const colors = ['flame','aqua','purple','blue','pink'];
+    let hash = 0;
+    for(let i=0;i<name.length;i++) hash = name.charCodeAt(i) + ((hash<<5)-hash);
+    return colors[Math.abs(hash) % colors.length];
+  },
+  initials(name){
+    return name.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase();
+  },
+  roleLabel(role){
+    const map = { fleet_manager:'Fleet Manager', dispatcher:'Dispatcher', safety_officer:'Safety Officer', financial_analyst:'Financial Analyst' };
+    return map[role] || role;
+  }
+};
+
+/* ---------- TOAST ---------- */
+function toast(msg, type='info', duration=3500){
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  const icons = { success:'fa-circle-check text-emerald-400', error:'fa-circle-xmark text-red-400', info:'fa-circle-info text-sky-400' };
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="fa-solid ${icons[type]||icons.info} text-lg"></i><div class="text-sm font-medium">${msg}</div>`;
+  root.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(20px)';
+    el.style.transition = 'all .3s';
+    setTimeout(() => el.remove(), 300);
+  }, duration);
+}
+
+/* ---------- AUTH ---------- */
+const Auth = {
+  login(email, password){
+    const user = state.data.users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+    if(!user) return { ok:false, error:'Invalid email or password' };
+    state.currentUser = { ...user };
+    localStorage.setItem(DB.sessionKey, user.id);
+    return { ok:true };
+  },
+  register(data){
+    if(state.data.users.some(u => u.email.toLowerCase() === data.email.toLowerCase())){
+      return { ok:false, error:'Email already registered' };
+    }
+    const user = {
+      id: Utils.uuid(), name: data.name, email: data.email, password: data.password,
+      role: data.role, contact: data.contact,
+      avatar: Utils.initials(data.name), avatarColor: Utils.avatarColor(data.name)
+    };
+    state.data.users.push(user);
+    DB.save();
+    state.currentUser = { ...user };
+    localStorage.setItem(DB.sessionKey, user.id);
+    return { ok:true };
+  },
+  logout(){
+    state.currentUser = null;
+    localStorage.removeItem(DB.sessionKey);
+    document.getElementById('app').classList.add('hidden');
+    showLanding();
+  },
+  restore(){
+    const id = localStorage.getItem(DB.sessionKey);
+    if(id){
+      const user = state.data.users.find(u => u.id === id);
+      if(user){ state.currentUser = { ...user }; return true; }
+    }
+    return false;
+  }
+};
+
+/* ---------- PAGE SWITCHING ---------- */
+function showLanding(){
+  document.getElementById('landing-page').classList.remove('hidden');
+  document.getElementById('auth-page').classList.add('hidden');
+  document.getElementById('app').classList.add('hidden');
+  window.scrollTo(0,0);
+}
+function showAuth(tab='login'){
+  document.getElementById('landing-page').classList.add('hidden');
+  document.getElementById('auth-page').classList.remove('hidden');
+  document.getElementById('app').classList.add('hidden');
+  if(tab === 'register') document.getElementById('tab-register').click();
+  else document.getElementById('tab-login').click();
+}
+
+/* ---------- AUTH UI ---------- */
+function togglePassword(id, btn){
+  const input = document.getElementById(id);
+  if(input.type === 'password'){ input.type = 'text'; btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>'; }
+  else { input.type = 'password'; btn.innerHTML = '<i class="fa-solid fa-eye"></i>'; }
+}
+function quickLogin(email, password){
+  document.getElementById('login-email').value = email;
+  document.getElementById('login-password').value = password;
+  document.getElementById('login-form').requestSubmit();
+}
+
+document.getElementById('tab-login').addEventListener('click', () => {
+  document.getElementById('login-form').classList.remove('hidden');
+  document.getElementById('register-form').classList.add('hidden');
+  document.getElementById('tab-login').classList.add('bg-flame-500','text-white');
+  document.getElementById('tab-login').classList.remove('text-slate-400');
+  document.getElementById('tab-register').classList.remove('bg-flame-500','text-white');
+  document.getElementById('tab-register').classList.add('text-slate-400');
+  document.getElementById('auth-title').textContent = 'Welcome back';
+  document.getElementById('auth-subtitle').textContent = 'Sign in to your operations cockpit.';
+});
+document.getElementById('tab-register').addEventListener('click', () => {
+  document.getElementById('register-form').classList.remove('hidden');
+  document.getElementById('login-form').classList.add('hidden');
+  document.getElementById('tab-register').classList.add('bg-flame-500','text-white');
+  document.getElementById('tab-register').classList.remove('text-slate-400');
+  document.getElementById('tab-login').classList.remove('bg-flame-500','text-white');
+  document.getElementById('tab-login').classList.add('text-slate-400');
+  document.getElementById('auth-title').textContent = 'Create your account';
+  document.getElementById('auth-subtitle').textContent = 'Join your organization\'s fleet operations.';
+});
+document.querySelectorAll('.role-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.role-card div').forEach(d => {
+      d.classList.remove('border-flame-500','bg-flame-500/10');
+      d.classList.add('border-ink-500');
+    });
+    card.querySelector('div').classList.remove('border-ink-500');
+    card.querySelector('div').classList.add('border-flame-500','bg-flame-500/10');
+  });
+});
+document.getElementById('login-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  const result = Auth.login(email, password);
+  if(result.ok){ toast('Welcome back, ' + state.currentUser.name.split(' ')[0] + '!', 'success'); setTimeout(enterApp, 400); }
+  else toast(result.error, 'error');
+});
+document.getElementById('register-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const data = {
+    name: document.getElementById('reg-name').value,
+    email: document.getElementById('reg-email').value,
+    password: document.getElementById('reg-password').value,
+    contact: document.getElementById('reg-contact').value,
+    role: document.querySelector('input[name="role"]:checked').value
+  };
+  const result = Auth.register(data);
+  if(result.ok){ toast('Account created successfully!', 'success'); setTimeout(enterApp, 400); }
+  else toast(result.error, 'error');
+});
+document.getElementById('contact-form').addEventListener('submit', e => {
+  e.preventDefault();
+  toast('Message sent! We\'ll get back to you soon.', 'success');
+  e.target.reset();
+});
+
+/* ---------- ENTER APP ---------- */
+function enterApp(){
+  document.getElementById('landing-page').classList.add('hidden');
+  document.getElementById('auth-page').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  const u = state.currentUser;
+  document.getElementById('user-name').textContent = u.name;
+  document.getElementById('user-role').textContent = Utils.roleLabel(u.role);
+  const avatarEl = document.getElementById('user-avatar');
+  avatarEl.textContent = u.avatar || Utils.initials(u.name);
+  avatarEl.className = 'avatar ' + (u.avatarColor || 'flame');
+
+  document.querySelectorAll('.nav-item[data-roles]').forEach(item => {
+    const roles = item.dataset.roles.split(',');
+    if(!roles.includes(u.role)) item.style.display = 'none';
+    else item.style.display = '';
+  });
+
+  navigate('dashboard');
+  document.getElementById('global-search').addEventListener('input', e => {
+    state.filters.globalSearch = e.target.value.toLowerCase();
+    renderCurrentSection();
+  });
+}
+
+/* ---------- NAVIGATION ---------- */
+const PAGE_TITLES = {
+  dashboard: ['Dashboard', 'Real-time overview of your transport operations'],
+  vehicles: ['Vehicle Registry', 'Manage your fleet assets and lifecycle'],
+  drivers: ['Driver Management', 'Track driver profiles, licenses and compliance'],
+  trips: ['Trip Dispatch', 'Create, dispatch and monitor active deliveries'],
+  gps: ['Live GPS Tracking', 'Real-time vehicle location and movement'],
+  maintenance: ['Maintenance Log', 'Track vehicle service history and active jobs'],
+  expenses: ['Fuel & Expenses', 'Record operational costs and fuel consumption'],
+  reports: ['Reports & Analytics', 'Performance insights and operational metrics'],
+  settings: ['Settings', 'Configure your platform preferences']
+};
+
+function navigate(section){
+  if(!canAccess(section) && section !== 'dashboard' && section !== 'settings'){
+    toast('You do not have access to this section', 'error'); return;
+  }
+  state.currentSection = section;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.section === section));
+  const [title, subtitle] = PAGE_TITLES[section] || ['', ''];
+  document.getElementById('page-title').textContent = title;
+  document.getElementById('page-subtitle').textContent = subtitle;
+  renderCurrentSection();
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.add('hidden');
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.section));
+});
+
+function renderCurrentSection(){
+  const c = document.getElementById('content');
+  c.innerHTML = '';
+  const section = state.currentSection;
+  if(section === 'dashboard') renderDashboard(c);
+  else if(section === 'vehicles') renderVehicles(c);
+  else if(section === 'drivers') renderDrivers(c);
+  else if(section === 'trips') renderTrips(c);
+  else if(section === 'gps') renderGPS(c);
+  else if(section === 'maintenance') renderMaintenance(c);
+  else if(section === 'expenses') renderExpenses(c);
+  else if(section === 'reports') renderReports(c);
+  else if(section === 'settings') renderSettings(c);
+
+  setTimeout(() => {
+    c.querySelectorAll('.reveal').forEach(el => {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('visible'); obs.unobserve(e.target); } });
+      }, { threshold: 0.1 });
+      obs.observe(el);
+    });
+  }, 50);
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('hidden');
+}
+
+function permissionDenied(section){
+  const c = document.getElementById('content');
+  c.innerHTML = `
+    <div class="section flex flex-col items-center justify-center min-h-[400px] text-center reveal visible">
+      <div class="w-20 h-20 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-6">
+        <i class="fa-solid fa-lock text-red-400 text-3xl"></i>
+      </div>
+      <h2 class="text-2xl font-bold mb-2">Access Restricted</h2>
+      <p class="text-slate-400 max-w-md">Your role (${Utils.roleLabel(state.currentUser.role)}) does not have permission to access the ${section} module.</p>
+      <button onclick="navigate('dashboard')" class="btn btn-primary mt-6"><i class="fa-solid fa-arrow-left"></i> Back to Dashboard</button>
+    </div>
+  `;
+}
+
+/* ---------- DASHBOARD (Role-based) ---------- */
+function renderDashboard(c){
+  const role = state.currentUser.role;
+  if(role === 'fleet_manager') renderFleetManagerDashboard(c);
+  else if(role === 'dispatcher') renderDispatcherDashboard(c);
+  else if(role === 'safety_officer') renderSafetyDashboard(c);
+  else if(role === 'financial_analyst') renderFinanceDashboard(c);
+}
+
+function renderFleetManagerDashboard(c){
+  const vehicles = state.data.vehicles;
+  const drivers = state.data.drivers;
+  const trips = state.data.trips;
+  const activeVehicles = vehicles.filter(v => v.status === 'On Trip').length;
+  const availableVehicles = vehicles.filter(v => v.status === 'Available').length;
+  const inShop = vehicles.filter(v => v.status === 'In Shop').length;
+  const activeTrips = trips.filter(t => t.status === 'Dispatched').length;
+  const pendingTrips = trips.filter(t => t.status === 'Draft').length;
+  const driversOnDuty = drivers.filter(d => d.status === 'On Trip').length;
+  const utilization = vehicles.length ? Math.round((activeVehicles / vehicles.length) * 100) : 0;
+
+  c.innerHTML = `
+    <div class="section space-y-6">
+      <div class="reveal relative overflow-hidden rounded-2xl p-6 sm:p-8" style="background: linear-gradient(135deg, rgba(255,107,53,0.15) 0%, rgba(6,212,180,0.08) 100%); border:1px solid var(--border);">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-sm text-flame-400 font-semibold mb-1">${new Date().toLocaleDateString('en-IN',{weekday:'long',month:'long',day:'numeric'})}</div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Good ${getGreeting()}, ${state.currentUser.name.split(' ')[0]}.</h2>
+            <p class="text-slate-400 mt-2 max-w-xl">Your fleet is operating at ${utilization}% utilization with ${activeTrips} active trips in progress.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="navigate('trips');setTimeout(openTripModal, 300)" class="btn btn-primary"><i class="fa-solid fa-plus"></i> New Trip</button>
+            <button onclick="navigate('gps')" class="btn btn-ghost"><i class="fa-solid fa-satellite-dish"></i> Track Live</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
+        ${kpiCard('Active Vehicles', activeVehicles, 'fa-truck', 'flame', 'On Trip')}
+        ${kpiCard('Available', availableVehicles, 'fa-circle-check', 'aqua', 'Ready to dispatch')}
+        ${kpiCard('In Maintenance', inShop, 'fa-screwdriver-wrench', 'warning', 'Being serviced')}
+        ${kpiCard('Active Trips', activeTrips, 'fa-route', 'flame', 'In progress')}
+        ${kpiCard('Pending Trips', pendingTrips, 'fa-clock', 'info', 'Awaiting dispatch')}
+        ${kpiCard('Drivers On Duty', driversOnDuty, 'fa-id-card', 'aqua', 'Currently driving')}
+        ${kpiCard('Fleet Utilization', utilization + '%', 'fa-gauge-high', 'flame', 'Active / Total')}
+      </div>
+
+      <!-- Unique Feature: AI Fleet Insights -->
+      <div class="reveal glass rounded-2xl p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl"></div>
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2 relative z-10"><i class="fa-solid fa-brain text-purple-400"></i> AI Fleet Insights</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 relative z-10">
+          <div class="p-4 rounded-xl bg-ink-700/50 border border-ink-500 flex items-start gap-3">
+            <i class="fa-solid fa-lightbulb text-amber-400 text-xl mt-1"></i>
+            <div>
+              <div class="font-semibold text-sm">Maintenance Prediction</div>
+              <div class="text-xs text-slate-400 mt-1">Tata LPT 1613 (GJ-01-AB-1234) is likely to need brake service within 2,000 km based on driving patterns.</div>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl bg-ink-700/50 border border-ink-500 flex items-start gap-3">
+            <i class="fa-solid fa-route text-aqua-400 text-xl mt-1"></i>
+            <div>
+              <div class="font-semibold text-sm">Route Optimization</div>
+              <div class="text-xs text-slate-400 mt-1">Traffic on NH-48 is heavy. Suggest rerouting TRP-2024-001 via SH-17 to save 45 mins.</div>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl bg-ink-700/50 border border-ink-500 flex items-start gap-3">
+            <i class="fa-solid fa-coins text-emerald-400 text-xl mt-1"></i>
+            <div>
+              <div class="font-semibold text-sm">Cost Saving Tip</div>
+              <div class="text-xs text-slate-400 mt-1">Fuel costs are 12% higher at highway pumps. Advise drivers to refuel at depots.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div class="reveal glass rounded-2xl p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-lg">Fleet Utilization</h3>
+              <p class="text-xs text-slate-400">Vehicle status distribution & weekly trend</p>
+            </div>
+          </div>
+          <div style="height: 240px;"><canvas id="chart-utilization"></canvas></div>
+        </div>
+        <div class="reveal glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-1">Status Breakdown</h3>
+          <p class="text-xs text-slate-400 mb-4">Current fleet status</p>
+          <div style="height: 240px;"><canvas id="chart-status"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div class="reveal glass rounded-2xl p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-lg flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot text-emerald-500"></span>
+                Live Fleet Map
+              </h3>
+              <p class="text-xs text-slate-400">Real-time GPS tracking of active vehicles</p>
+            </div>
+            <button onclick="navigate('gps')" class="text-flame-400 text-sm font-semibold hover:text-flame-300">View Full Map <i class="fa-solid fa-arrow-right ml-1"></i></button>
+          </div>
+          <div id="dash-map" style="height: 320px; border-radius: 12px; overflow: hidden;"></div>
+        </div>
+        <div class="reveal glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-1">Recent Activity</h3>
+          <p class="text-xs text-slate-400 mb-4">Latest fleet events</p>
+          <div class="space-y-3" id="activity-feed"></div>
+        </div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => initDashboardMap(), 100);
+  setTimeout(() => initDashboardCharts(), 100);
+  setTimeout(() => renderActivityFeed(), 100);
+}
+
+function renderDispatcherDashboard(c){
+  const trips = state.data.trips;
+  const activeTrips = trips.filter(t => t.status === 'Dispatched');
+  const draftTrips = trips.filter(t => t.status === 'Draft');
+  const availVehicles = state.data.vehicles.filter(v => v.status === 'Available');
+  const availDrivers = state.data.drivers.filter(d => d.status === 'Available' && !Utils.isLicenseExpired(d));
+
+  c.innerHTML = `
+    <div class="section space-y-6">
+      <div class="reveal relative overflow-hidden rounded-2xl p-6 sm:p-8" style="background: linear-gradient(135deg, rgba(6,212,180,0.12) 0%, rgba(255,107,53,0.08) 100%); border:1px solid var(--border);">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-sm text-aqua-400 font-semibold mb-1">DISPATCH CONSOLE</div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Dispatch Center, ${state.currentUser.name.split(' ')[0]}.</h2>
+            <p class="text-slate-400 mt-2 max-w-xl">${activeTrips.length} trips in progress, ${draftTrips.length} awaiting dispatch.</p>
+          </div>
+          <button onclick="openTripModal()" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Create Trip</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        ${kpiCard('Active Trips', activeTrips.length, 'fa-route', 'flame', 'In progress')}
+        ${kpiCard('Pending Dispatch', draftTrips.length, 'fa-clock', 'info', 'Awaiting dispatch')}
+        ${kpiCard('Available Vehicles', availVehicles.length, 'fa-truck', 'aqua', 'Ready to assign')}
+        ${kpiCard('Available Drivers', availDrivers.length, 'fa-id-card', 'aqua', 'Ready to assign')}
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div class="reveal glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-lg">Active Trips</h3>
+            <button onclick="navigate('trips')" class="text-flame-400 text-sm font-semibold">View All</button>
+          </div>
+          <div class="space-y-3">
+            ${activeTrips.slice(0,5).map(t => {
+              const v = Utils.vehicleById(t.vehicleId);
+              const d = Utils.driverById(t.driverId);
+              return `
+                <div class="p-3 rounded-xl bg-ink-700/50 border border-ink-500 hover:border-flame-500/50 transition cursor-pointer" onclick="openTripDetail('${t.id}')">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-mono text-xs font-bold text-flame-400">${t.code}</span>
+                    <span class="badge badge-dispatched">Dispatched</span>
+                  </div>
+                  <div class="text-sm font-semibold">${t.source} → ${t.destination}</div>
+                  <div class="flex items-center gap-3 text-xs text-slate-400 mt-1">
+                    <span><i class="fa-solid fa-truck"></i> ${v?.regNumber}</span>
+                    <span><i class="fa-solid fa-id-card"></i> ${d?.name}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        <div class="reveal glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-lg">Pending Dispatch</h3>
+            <button onclick="navigate('trips')" class="text-flame-400 text-sm font-semibold">View All</button>
+          </div>
+          <div class="space-y-3">
+            ${draftTrips.length ? draftTrips.map(t => {
+              const v = Utils.vehicleById(t.vehicleId);
+              return `
+                <div class="p-3 rounded-xl bg-ink-700/50 border border-ink-500 hover:border-aqua-500/50 transition cursor-pointer" onclick="dispatchTrip('${t.id}')">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="font-mono text-xs font-bold text-sky-400">${t.code}</span>
+                    <span class="badge badge-draft">Draft</span>
+                  </div>
+                  <div class="text-sm font-semibold">${t.source} → ${t.destination}</div>
+                  <div class="flex items-center gap-3 text-xs text-slate-400 mt-1">
+                    <span><i class="fa-solid fa-truck"></i> ${v?.regNumber}</span>
+                    <span><i class="fa-solid fa-weight-hanging"></i> ${Utils.fmtNumber(t.cargoWeight)} kg</span>
+                  </div>
+                  <button class="btn btn-aqua w-full mt-2 py-1.5 text-xs"><i class="fa-solid fa-paper-plane"></i> Dispatch Now</button>
+                </div>
+              `;
+            }).join('') : '<div class="text-center text-slate-400 py-8 text-sm">No pending trips</div>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal glass rounded-2xl p-5">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot text-emerald-500"></span>
+          Live Fleet Map
+        </h3>
+        <div id="dash-map" style="height: 320px; border-radius: 12px; overflow: hidden;"></div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => initDashboardMap(), 100);
+}
+
+function renderSafetyDashboard(c){
+  const drivers = state.data.drivers;
+  const expired = drivers.filter(d => Utils.isLicenseExpired(d));
+  const expiringSoon = drivers.filter(d => Utils.isLicenseExpiringSoon(d, 30) && !Utils.isLicenseExpired(d));
+  const suspended = drivers.filter(d => d.status === 'Suspended');
+  const lowScore = drivers.filter(d => d.safetyScore < 75);
+  const avgScore = Math.round(drivers.reduce((s,d) => s + d.safetyScore, 0) / drivers.length);
+
+  c.innerHTML = `
+    <div class="section space-y-6">
+      <div class="reveal relative overflow-hidden rounded-2xl p-6 sm:p-8" style="background: linear-gradient(135deg, rgba(168,85,247,0.12) 0%, rgba(255,107,53,0.08) 100%); border:1px solid var(--border);">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-sm text-purple-400 font-semibold mb-1">SAFETY & COMPLIANCE</div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Compliance Center, ${state.currentUser.name.split(' ')[0]}.</h2>
+            <p class="text-slate-400 mt-2 max-w-xl">${expired.length} expired licenses, ${expiringSoon.length} expiring soon, ${lowScore.length} low safety scores.</p>
+          </div>
+          <button onclick="navigate('drivers');setTimeout(openDriverModal, 300)" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Driver</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        ${kpiCard('Total Drivers', drivers.length, 'fa-id-card', 'aqua', 'In system')}
+        ${kpiCard('Expired Licenses', expired.length, 'fa-id-card', 'warning', 'Needs renewal')}
+        ${kpiCard('Expiring Soon', expiringSoon.length, 'fa-clock', 'info', 'Within 30 days')}
+        ${kpiCard('Avg Safety Score', avgScore, 'fa-shield-halved', avgScore >= 85 ? 'aqua' : 'warning', 'Out of 100')}
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div class="reveal glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation text-red-400"></i> Critical Alerts</h3>
+          <div class="space-y-3">
+            ${expired.length === 0 && suspended.length === 0 ? '<div class="text-center text-slate-400 py-6 text-sm">No critical alerts</div>' : ''}
+            ${expired.map(d => `
+              <div class="p-3 rounded-xl bg-red-500/10 border border-red-500/30 cursor-pointer hover:scale-[1.02] transition" onclick="openDriverDetail('${d.id}')">
+                <div class="flex items-center gap-3">
+                  <i class="fa-solid fa-id-card text-red-400 text-lg"></i>
+                  <div class="flex-1">
+                    <div class="font-semibold text-sm">${d.name}</div>
+                    <div class="text-xs text-slate-400">License expired ${Utils.fmtDate(d.licenseExpiry)}</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+            ${suspended.map(d => `
+              <div class="p-3 rounded-xl bg-red-500/10 border border-red-500/30 cursor-pointer hover:scale-[1.02] transition" onclick="openDriverDetail('${d.id}')">
+                <div class="flex items-center gap-3">
+                  <i class="fa-solid fa-ban text-red-400 text-lg"></i>
+                  <div class="flex-1">
+                    <div class="font-semibold text-sm">${d.name}</div>
+                    <div class="text-xs text-slate-400">Driver suspended</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="reveal glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="fa-solid fa-clock text-amber-400"></i> Expiring Soon</h3>
+          <div class="space-y-3">
+            ${expiringSoon.length === 0 ? '<div class="text-center text-slate-400 py-6 text-sm">No licenses expiring soon</div>' : ''}
+            ${expiringSoon.map(d => {
+              const days = Utils.daysUntil(d.licenseExpiry);
+              return `
+                <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer hover:scale-[1.02] transition" onclick="openDriverDetail('${d.id}')">
+                  <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-clock text-amber-400 text-lg"></i>
+                    <div class="flex-1">
+                      <div class="font-semibold text-sm">${d.name}</div>
+                      <div class="text-xs text-slate-400">Expires in ${days} days · ${Utils.fmtDate(d.licenseExpiry)}</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal glass rounded-2xl p-5">
+        <h3 class="font-bold text-lg mb-4">Safety Score Distribution</h3>
+        <div style="height: 280px;"><canvas id="chart-safety"></canvas></div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => initSafetyChart(), 100);
+}
+
+function renderFinanceDashboard(c){
+  const totalFuel = state.data.fuelLogs.reduce((s,f) => s + f.cost, 0);
+  const totalMaint = state.data.maintenance.reduce((s,m) => s + m.cost, 0);
+  const totalTolls = state.data.expenses.filter(e => e.type === 'Toll').reduce((s,e) => s + e.amount, 0);
+  const totalOther = state.data.expenses.filter(e => e.type === 'Other').reduce((s,e) => s + e.amount, 0);
+  const totalCost = totalFuel + totalMaint + totalTolls + totalOther;
+  const completedTrips = state.data.trips.filter(t => t.status === 'Completed');
+  const revenue = completedTrips.reduce((s,t) => s + (t.revenue||0), 0);
+  const profit = revenue - totalCost;
+
+  c.innerHTML = `
+    <div class="section space-y-6">
+      <div class="reveal relative overflow-hidden rounded-2xl p-6 sm:p-8" style="background: linear-gradient(135deg, rgba(74,222,128,0.12) 0%, rgba(255,107,53,0.08) 100%); border:1px solid var(--border);">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-sm text-emerald-400 font-semibold mb-1">FINANCIAL OVERVIEW</div>
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Finance Center, ${state.currentUser.name.split(' ')[0]}.</h2>
+            <p class="text-slate-400 mt-2 max-w-xl">Total operational cost: ${Utils.fmtCurrency(totalCost)} · Revenue: ${Utils.fmtCurrency(revenue)} · Net: ${Utils.fmtCurrency(profit)}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="navigate('expenses');setTimeout(openFuelModal, 300)" class="btn btn-ghost"><i class="fa-solid fa-gas-pump"></i> Log Fuel</button>
+            <button onclick="navigate('expenses');setTimeout(openExpenseModal, 300)" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Expense</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        ${kpiCard('Total Revenue', Utils.fmtCurrency(revenue), 'fa-money-bill-trend-up', 'aqua', 'From completed trips')}
+        ${kpiCard('Operational Cost', Utils.fmtCurrency(totalCost), 'fa-receipt', 'warning', 'All expenses')}
+        ${kpiCard('Net Profit', Utils.fmtCurrency(profit), 'fa-chart-line', profit >= 0 ? 'aqua' : 'warning', 'Revenue - Cost')}
+        ${kpiCard('Fuel Cost', Utils.fmtCurrency(totalFuel), 'fa-gas-pump', 'flame', 'Total fuel spend')}
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div class="reveal glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-1">Cost Breakdown</h3>
+          <p class="text-xs text-slate-400 mb-4">By category</p>
+          <div style="height: 260px;"><canvas id="chart-cost-breakdown"></canvas></div>
+        </div>
+        <div class="reveal glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-1">Revenue vs Cost Trend</h3>
+          <p class="text-xs text-slate-400 mb-4">Weekly comparison</p>
+          <div style="height: 260px;"><canvas id="chart-revenue-cost"></canvas></div>
+        </div>
+      </div>
+
+      <div class="reveal glass rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-lg">Recent Expenses</h3>
+          <button onclick="navigate('expenses')" class="text-flame-400 text-sm font-semibold">View All</button>
+        </div>
+        <div class="space-y-2">
+          ${[...state.data.fuelLogs.map(f => ({type:'Fuel', amount:f.cost, date:f.date, desc:`${f.liters}L @ ${f.station}`, vehicleId:f.vehicleId})),
+             ...state.data.expenses.map(e => ({type:e.type, amount:e.amount, date:e.date, desc:e.description, vehicleId:e.vehicleId}))]
+            .sort((a,b) => new Date(b.date) - new Date(a.date))
+            .slice(0,8)
+            .map(e => {
+              const v = Utils.vehicleById(e.vehicleId);
+              const typeColor = e.type === 'Fuel' ? 'text-flame-400' : e.type === 'Maintenance' ? 'text-amber-400' : e.type === 'Toll' ? 'text-aqua-400' : 'text-slate-300';
+              return `
+                <div class="flex items-center gap-3 p-3 rounded-xl bg-ink-700/50">
+                  <div class="w-9 h-9 rounded-lg bg-ink-700 flex items-center justify-center">
+                    <i class="fa-solid ${e.type === 'Fuel' ? 'fa-gas-pump' : e.type === 'Maintenance' ? 'fa-screwdriver-wrench' : e.type === 'Toll' ? 'fa-road' : 'fa-receipt'} ${typeColor}"></i>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-semibold">${e.desc}</div>
+                    <div class="text-xs text-slate-400">${v?.regNumber || '—'} · ${Utils.fmtDate(e.date)}</div>
+                  </div>
+                  <div class="text-sm font-bold font-mono">${Utils.fmtCurrency(e.amount)}</div>
+                </div>
+              `;
+            }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => initFinanceCharts(), 100);
+}
+
+function getGreeting(){
+  const h = new Date().getHours();
+  if(h < 12) return 'morning';
+  if(h < 18) return 'afternoon';
+  return 'evening';
+}
+
+function kpiCard(label, value, icon, color, sub){
+  const colorMap = { flame:'text-flame-400 bg-flame-500/10', aqua:'text-aqua-400 bg-aqua-500/10', warning:'text-amber-400 bg-amber-500/10', info:'text-sky-400 bg-sky-500/10' };
+  return `
+    <div class="kpi-card reveal">
+      <div class="flex items-start justify-between mb-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center ${colorMap[color]}">
+          <i class="fa-solid ${icon}"></i>
+        </div>
+      </div>
+      <div class="text-2xl sm:text-3xl font-bold tracking-tight">${value}</div>
+      <div class="text-xs font-semibold text-slate-300 mt-1">${label}</div>
+      <div class="text-[10px] text-slate-500 mt-0.5">${sub}</div>
+    </div>
+  `;
+}
+
+function initDashboardMap(){
+  const mapEl = document.getElementById('dash-map');
+  if(!mapEl) return;
+  if(state.dashMap){ state.dashMap.remove(); state.dashMap = null; }
+  // Centered around Gujarat
+  state.dashMap = L.map(mapEl, { zoomControl:false, attributionControl:false }).setView([22.2587, 71.1924], 7);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(state.dashMap);
+  state.data.vehicles.filter(v => v.status === 'On Trip').forEach(v => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="vehicle-marker"><i class="fa-solid fa-truck"></i></div>`,
+      iconSize: [36, 36], iconAnchor: [18, 18]
+    });
+    L.marker([v.lat, v.lng], { icon }).addTo(state.dashMap).bindPopup(`<b>${v.regNumber}</b><br>${v.name}<br>Status: ${v.status}`);
+  });
+}
+
+function initDashboardCharts(){
+  const utilCtx = document.getElementById('chart-utilization');
+  if(!utilCtx) return;
+  if(state.charts.util) state.charts.util.destroy();
+  state.charts.util = new Chart(utilCtx, {
+    type: 'line',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: [
+        { label: 'Active', data: [5,6,4,7,6,3,4], borderColor: '#ff6b35', backgroundColor: 'rgba(255,107,53,0.1)', tension: 0.4, fill: true, pointRadius: 4, pointBackgroundColor: '#ff6b35', borderWidth: 2 },
+        { label: 'Available', data: [3,2,4,1,2,5,4], borderColor: '#06d4b4', backgroundColor: 'rgba(6,212,180,0.1)', tension: 0.4, fill: true, pointRadius: 4, pointBackgroundColor: '#06d4b4', borderWidth: 2 },
+        { label: 'In Shop', data: [1,1,1,1,1,1,1], borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.1)', tension: 0.4, fill: true, pointRadius: 4, pointBackgroundColor: '#fbbf24', borderWidth: 2 }
+      ]
+    },
+    options: chartOpts()
+  });
+
+  const statusCtx = document.getElementById('chart-status');
+  if(!statusCtx) return;
+  const statusCounts = { 'On Trip':0, 'Available':0, 'In Shop':0, 'Retired':0 };
+  state.data.vehicles.forEach(v => statusCounts[v.status]++);
+  if(state.charts.status) state.charts.status.destroy();
+  state.charts.status = new Chart(statusCtx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(statusCounts),
+      datasets: [{
+        data: Object.values(statusCounts),
+        backgroundColor: ['#ff6b35','#06d4b4','#fbbf24','#64748b'],
+        borderColor: 'transparent', borderWidth: 2, hoverOffset: 8
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#8b92a8', padding: 12, font: { size: 11 } } } } }
+  });
+}
+
+function initSafetyChart(){
+  const ctx = document.getElementById('chart-safety');
+  if(!ctx) return;
+  const ranges = { '90-100':0, '80-89':0, '70-79':0, '60-69':0, '<60':0 };
+  state.data.drivers.forEach(d => {
+    if(d.safetyScore >= 90) ranges['90-100']++;
+    else if(d.safetyScore >= 80) ranges['80-89']++;
+    else if(d.safetyScore >= 70) ranges['70-79']++;
+    else if(d.safetyScore >= 60) ranges['60-69']++;
+    else ranges['<60']++;
+  });
+  if(state.charts.safety) state.charts.safety.destroy();
+  state.charts.safety = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(ranges),
+      datasets: [{ label:'Drivers', data: Object.values(ranges), backgroundColor:['#4ade80','#06d4b4','#fbbf24','#ff8559','#ef4444'], borderRadius:6, borderWidth:0 }]
+    },
+    options: chartOpts()
+  });
+}
+
+function initFinanceCharts(){
+  const cbCtx = document.getElementById('chart-cost-breakdown');
+  if(!cbCtx) return;
+  const totalFuel = state.data.fuelLogs.reduce((s,f) => s + f.cost, 0);
+  const totalMaint = state.data.maintenance.reduce((s,m) => s + m.cost, 0);
+  const totalTolls = state.data.expenses.filter(e => e.type === 'Toll').reduce((s,e) => s + e.amount, 0);
+  const totalOther = state.data.expenses.filter(e => e.type === 'Other').reduce((s,e) => s + e.amount, 0);
+  if(state.charts.costBreakdown) state.charts.costBreakdown.destroy();
+  state.charts.costBreakdown = new Chart(cbCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Fuel','Maintenance','Tolls','Other'],
+      datasets: [{ data:[totalFuel, totalMaint, totalTolls, totalOther], backgroundColor:['#ff6b35','#fbbf24','#06d4b4','#64748b'], borderWidth:0, hoverOffset:8 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{ legend:{ position:'bottom', labels:{ color:'#8b92a8', padding:12, font:{size:11}, usePointStyle:true } } } }
+  });
+
+  const rcCtx = document.getElementById('chart-revenue-cost');
+  if(!rcCtx) return;
+  if(state.charts.revenueCost) state.charts.revenueCost.destroy();
+  state.charts.revenueCost = new Chart(rcCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: [
+        { label:'Revenue', data:[45000,28000,51000,38000,62000,46000,39000], backgroundColor:'rgba(6,212,180,0.7)', borderColor:'#06d4b4', borderWidth:2, borderRadius:6 },
+        { label:'Cost', data:[21000,19000,28000,24000,31000,27000,23000], backgroundColor:'rgba(255,107,53,0.7)', borderColor:'#ff6b35', borderWidth:2, borderRadius:6 }
+      ]
+    },
+    options: chartOpts()
+  });
+}
+
+function chartOpts(){
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', align: 'end', labels: { color: '#8b92a8', usePointStyle: true, padding: 16, font: { size: 11 } } } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b92a8', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8b92a8', font: { size: 11 } }, beginAtZero: true }
+    }
+  };
+}
+
+function renderActivityFeed(){
+  const feed = document.getElementById('activity-feed');
+  if(!feed) return;
+  const activities = [];
+  state.data.trips.slice(-5).reverse().forEach(t => {
+    const v = Utils.vehicleById(t.vehicleId);
+    let icon, color, text;
+    if(t.status === 'Dispatched'){ icon='fa-route'; color='text-flame-400'; text=`Trip ${t.code} dispatched to ${v?.regNumber}`; }
+    else if(t.status === 'Completed'){ icon='fa-flag-checkered'; color='text-emerald-400'; text=`Trip ${t.code} completed`; }
+    else if(t.status === 'Draft'){ icon='fa-file-pen'; color='text-sky-400'; text=`Trip ${t.code} created as draft`; }
+    else if(t.status === 'Cancelled'){ icon='fa-ban'; color='text-red-400'; text=`Trip ${t.code} cancelled`; }
+    activities.push({ time: t.createdAt, icon, color, text });
+  });
+  state.data.maintenance.slice(-2).reverse().forEach(m => {
+    const v = Utils.vehicleById(m.vehicleId);
+    activities.push({ time: m.startDate, icon:'fa-screwdriver-wrench', color:'text-amber-400', text:`${v?.regNumber} entered shop: ${m.type}` });
+  });
+  activities.sort((a,b) => new Date(b.time) - new Date(a.time));
+  feed.innerHTML = activities.slice(0,6).map(a => `
+    <div class="flex gap-3 items-start">
+      <div class="w-8 h-8 rounded-lg bg-ink-700 flex items-center justify-center flex-shrink-0">
+        <i class="fa-solid ${a.icon} ${a.color} text-xs"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm text-slate-200">${a.text}</div>
+        <div class="text-xs text-slate-500 mt-0.5">${Utils.fmtDate(a.time)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ---------- VEHICLES ---------- */
+function renderVehicles(c){
+  if(!canAccess('vehicles')){ permissionDenied('Vehicle Registry'); return; }
+  const search = (state.filters.globalSearch || '');
+  const typeFilter = state.filters.vType || '';
+  const statusFilter = state.filters.vStatus || '';
+  const regionFilter = state.filters.vRegion || '';
+
+  let vehicles = state.data.vehicles.filter(v => {
+    if(search && !(`${v.regNumber} ${v.name} ${v.type}`.toLowerCase().includes(search))) return false;
+    if(typeFilter && v.type !== typeFilter) return false;
+    if(statusFilter && v.status !== statusFilter) return false;
+    if(regionFilter && v.region !== regionFilter) return false;
+    return true;
+  });
+
+  const types = [...new Set(state.data.vehicles.map(v => v.type))];
+  const statuses = ['Available','On Trip','In Shop','Retired'];
+  const regions = [...new Set(state.data.vehicles.map(v => v.region))];
+
+  c.innerHTML = `
+    <div class="section space-y-5">
+      <div class="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select class="input py-2 text-sm w-auto" onchange="state.filters.vType=this.value;renderCurrentSection()">
+            <option value="">All Types</option>
+            ${types.map(t => `<option value="${t}" ${typeFilter===t?'selected':''}>${t}</option>`).join('')}
+          </select>
+          <select class="input py-2 text-sm w-auto" onchange="state.filters.vStatus=this.value;renderCurrentSection()">
+            <option value="">All Status</option>
+            ${statuses.map(s => `<option value="${s}" ${statusFilter===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <select class="input py-2 text-sm w-auto" onchange="state.filters.vRegion=this.value;renderCurrentSection()">
+            <option value="">All Regions</option>
+            ${regions.map(r => `<option value="${r}" ${regionFilter===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="Utils.exportCSV('vehicles.csv', state.data.vehicles.map(v => ({regNumber:v.regNumber,name:v.name,type:v.type,maxCapacity:v.maxCapacity,odometer:v.odometer,acqCost:v.acqCost,status:v.status,region:v.region})))" class="btn btn-ghost text-sm"><i class="fa-solid fa-download"></i> Export CSV</button>
+          ${canCreate('vehicles') ? `<button onclick="openVehicleModal()" class="btn btn-primary text-sm"><i class="fa-solid fa-plus"></i> Add Vehicle</button>` : ''}
+        </div>
+      </div>
+      <div class="reveal grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+        ${vehicles.length ? vehicles.map(v => vehicleCard(v)).join('') : emptyState('No vehicles found', 'Try adjusting your filters')}
+      </div>
+    </div>
+  `;
+}
+
+function vehicleCard(v){
+  return `
+    <div class="kpi-card reveal cursor-pointer" onclick="openVehicleDetail('${v.id}')">
+      <div class="flex items-start justify-between mb-3">
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center bg-ink-700">
+          <i class="fa-solid fa-truck text-flame-400"></i>
+        </div>
+        <span class="badge badge-${v.status.toLowerCase().replace(' ','-')}">${v.status}</span>
+      </div>
+      <div class="font-bold text-sm tracking-tight">${v.regNumber}</div>
+      <div class="text-xs text-slate-400 mt-0.5 truncate">${v.name}</div>
+      <div class="mt-3 pt-3 border-t border-ink-500 space-y-1.5 text-xs">
+        <div class="flex justify-between"><span class="text-slate-500">Capacity</span><span class="font-mono font-semibold">${Utils.fmtNumber(v.maxCapacity)} kg</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Odometer</span><span class="font-mono font-semibold">${Utils.fmtNumber(v.odometer)} km</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Region</span><span class="font-semibold">${v.region}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function openVehicleModal(vehicle){
+  if(!canCreate('vehicles') && !canEdit('vehicles')){ toast('You do not have permission', 'error'); return; }
+  const isEdit = !!vehicle;
+  const v = vehicle || { regNumber:'', name:'', type:'Heavy Truck', maxCapacity:0, odometer:0, acqCost:0, status:'Available', region:'North Gujarat' };
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-bold">${isEdit ? 'Edit Vehicle' : 'Register New Vehicle'}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="vehicle-form" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Registration Number *</label>
+            <input type="text" id="vf-reg" class="input" value="${v.regNumber}" required placeholder="GJ-01-AB-1234" ${isEdit?'readonly':''}>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Vehicle Name/Model *</label>
+            <input type="text" id="vf-name" class="input" value="${v.name}" required placeholder="Tata LPT 1613">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Type *</label>
+            <select id="vf-type" class="input" required>
+              ${['Heavy Truck','Mini Truck','Pickup','Van','Refrigerated','Flatbed'].map(t => `<option value="${t}" ${v.type===t?'selected':''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Region *</label>
+            <select id="vf-region" class="input" required>
+              ${['North Gujarat','South Gujarat','Central Gujarat','Saurashtra','Kutch'].map(r => `<option value="${r}" ${v.region===r?'selected':''}>${r}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Max Load Capacity (kg) *</label>
+            <input type="number" id="vf-cap" class="input" value="${v.maxCapacity}" required min="1">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Odometer (km)</label>
+            <input type="number" id="vf-odo" class="input" value="${v.odometer}" min="0">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Acquisition Cost (₹)</label>
+            <input type="number" id="vf-cost" class="input" value="${v.acqCost}" min="0">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Status</label>
+            <select id="vf-status" class="input" ${isEdit?'disabled':''}>
+              <option value="Available" ${v.status==='Available'?'selected':''}>Available</option>
+              <option value="On Trip" ${v.status==='On Trip'?'selected':''}>On Trip</option>
+              <option value="In Shop" ${v.status==='In Shop'?'selected':''}>In Shop</option>
+              <option value="Retired" ${v.status==='Retired'?'selected':''}>Retired</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+          <button type="submit" class="btn btn-primary flex-1"><i class="fa-solid fa-check"></i> ${isEdit ? 'Save Changes' : 'Register Vehicle'}</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('vehicle-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const data = {
+      regNumber: document.getElementById('vf-reg').value.trim().toUpperCase(),
+      name: document.getElementById('vf-name').value.trim(),
+      type: document.getElementById('vf-type').value,
+      region: document.getElementById('vf-region').value,
+      maxCapacity: parseInt(document.getElementById('vf-cap').value),
+      odometer: parseInt(document.getElementById('vf-odo').value) || 0,
+      acqCost: parseFloat(document.getElementById('vf-cost').value) || 0,
+      status: document.getElementById('vf-status').value
+    };
+    if(!isEdit){
+      if(state.data.vehicles.some(vh => vh.regNumber === data.regNumber)){ toast('Registration number already exists', 'error'); return; }
+      data.id = Utils.uuid();
+      // Default Gujarat coordinates
+      data.lat = 22.25 + (Math.random() - 0.5) * 2.0;
+      data.lng = 71.19 + (Math.random() - 0.5) * 2.0;
+      state.data.vehicles.push(data);
+      toast('Vehicle registered successfully', 'success');
+    } else {
+      const idx = state.data.vehicles.findIndex(vh => vh.id === vehicle.id);
+      state.data.vehicles[idx] = { ...state.data.vehicles[idx], ...data };
+      toast('Vehicle updated', 'success');
+    }
+    DB.save();
+    closeModal();
+    renderCurrentSection();
+  });
+}
+
+function openVehicleDetail(id){
+  const v = Utils.vehicleById(id);
+  if(!v) return;
+  const trips = state.data.trips.filter(t => t.vehicleId === id);
+  const maint = state.data.maintenance.filter(m => m.vehicleId === id);
+  const fuel = state.data.fuelLogs.filter(f => f.vehicleId === id);
+  const expenses = state.data.expenses.filter(e => e.vehicleId === id);
+  const totalFuel = fuel.reduce((s,f) => s + f.cost, 0);
+  const totalMaint = maint.reduce((s,m) => s + m.cost, 0);
+  const totalExp = expenses.reduce((s,e) => s + e.amount, 0);
+  const totalCost = totalFuel + totalMaint + totalExp;
+  const revenue = trips.filter(t => t.status === 'Completed').reduce((s,t) => s + (t.revenue||0), 0);
+  const roi = v.acqCost ? ((revenue - totalCost) / v.acqCost * 100).toFixed(1) : 0;
+
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-start justify-between mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-flame-500/15 flex items-center justify-center"><i class="fa-solid fa-truck text-flame-400 text-xl"></i></div>
+          <div>
+            <h3 class="text-xl font-bold">${v.regNumber}</h3>
+            <p class="text-sm text-slate-400">${v.name}</p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-5">
+        <span class="badge badge-${v.status.toLowerCase().replace(' ','-')}">${v.status}</span>
+        <span class="badge bg-ink-700 text-slate-300">${v.type}</span>
+        <span class="badge bg-ink-700 text-slate-300">${v.region}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        ${statBox('Max Capacity', Utils.fmtNumber(v.maxCapacity) + ' kg', 'fa-weight-hanging', 'flame')}
+        ${statBox('Odometer', Utils.fmtNumber(v.odometer) + ' km', 'fa-gauge', 'aqua')}
+        ${statBox('Acquisition Cost', Utils.fmtCurrency(v.acqCost), 'fa-indian-rupee-sign', 'emerald')}
+        ${statBox('Total Op. Cost', Utils.fmtCurrency(totalCost), 'fa-receipt', 'amber')}
+        ${statBox('Revenue', Utils.fmtCurrency(revenue), 'fa-money-bill-trend-up', 'emerald')}
+        ${statBox('ROI', roi + '%', 'fa-chart-line', roi >= 0 ? 'emerald' : 'red')}
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        <div class="text-center p-3 rounded-xl bg-ink-700/50"><div class="text-xl font-bold text-flame-400">${trips.length}</div><div class="text-xs text-slate-400">Trips</div></div>
+        <div class="text-center p-3 rounded-xl bg-ink-700/50"><div class="text-xl font-bold text-amber-400">${maint.length}</div><div class="text-xs text-slate-400">Maint. Logs</div></div>
+        <div class="text-center p-3 rounded-xl bg-ink-700/50"><div class="text-xl font-bold text-aqua-400">${fuel.length}</div><div class="text-xs text-slate-400">Fuel Logs</div></div>
+      </div>
+      ${canEdit('vehicles') || canDelete('vehicles') || canCreate('maintenance') ? `
+      <div class="flex gap-2">
+        ${canEdit('vehicles') ? `<button onclick="closeModal();openVehicleModal(JSON.parse(JSON.stringify(state.data.vehicles.find(x=>x.id==='${id}'))))" class="btn btn-ghost flex-1"><i class="fa-solid fa-pen"></i> Edit</button>` : ''}
+        ${canCreate('maintenance') ? `<button onclick="closeModal();openMaintenanceModal(null,'${id}')" class="btn btn-ghost flex-1"><i class="fa-solid fa-screwdriver-wrench"></i> Add Maint.</button>` : ''}
+        ${canDelete('vehicles') ? `<button onclick="deleteVehicle('${id}')" class="btn btn-danger flex-1"><i class="fa-solid fa-trash"></i> Delete</button>` : ''}
+      </div>` : ''}
+    </div>
+  `);
+}
+
+function statBox(label, value, icon, color){
+  const colorMap = { flame:'text-flame-400', aqua:'text-aqua-400', emerald:'text-emerald-400', amber:'text-amber-400', red:'text-red-400' };
+  return `
+    <div class="p-3 rounded-xl bg-ink-700/50 border border-ink-500">
+      <div class="flex items-center gap-2 text-xs text-slate-400 mb-1">
+        <i class="fa-solid ${icon} ${colorMap[color]}"></i> ${label}
+      </div>
+      <div class="text-lg font-bold ${colorMap[color]}">${value}</div>
+    </div>
+  `;
+}
+
+function deleteVehicle(id){
+  if(!canDelete('vehicles')){ toast('You do not have permission', 'error'); return; }
+  confirmModal('Delete Vehicle', 'Are you sure? This will remove the vehicle and cannot be undone.', () => {
+    state.data.vehicles = state.data.vehicles.filter(v => v.id !== id);
+    DB.save(); closeModal(); renderCurrentSection(); toast('Vehicle deleted', 'success');
+  });
+}
+
+/* ---------- DRIVERS ---------- */
+function renderDrivers(c){
+  if(!canAccess('drivers')){ permissionDenied('Driver Management'); return; }
+  const search = (state.filters.globalSearch || '');
+  const statusFilter = state.filters.dStatus || '';
+  let drivers = state.data.drivers.filter(d => {
+    if(search && !(`${d.name} ${d.license} ${d.licenseCategory}`.toLowerCase().includes(search))) return false;
+    if(statusFilter && d.status !== statusFilter) return false;
+    return true;
+  });
+
+  c.innerHTML = `
+    <div class="section space-y-5">
+      <div class="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select class="input py-2 text-sm w-auto" onchange="state.filters.dStatus=this.value;renderCurrentSection()">
+            <option value="">All Status</option>
+            ${['Available','On Trip','Off Duty','Suspended'].map(s => `<option value="${s}" ${statusFilter===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="Utils.exportCSV('drivers.csv', state.data.drivers.map(d => ({name:d.name,license:d.license,category:d.licenseCategory,expiry:d.licenseExpiry,contact:d.contact,safetyScore:d.safetyScore,status:d.status})))" class="btn btn-ghost text-sm"><i class="fa-solid fa-download"></i> Export CSV</button>
+          ${canCreate('drivers') ? `<button onclick="openDriverModal()" class="btn btn-primary text-sm"><i class="fa-solid fa-plus"></i> Add Driver</button>` : ''}
+        </div>
+      </div>
+      <div class="reveal grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        ${drivers.length ? drivers.map(d => driverCard(d)).join('') : emptyState('No drivers found', 'Try adjusting your filters')}
+      </div>
+    </div>
+  `;
+}
+
+function driverCard(d){
+  const expired = Utils.isLicenseExpired(d);
+  const expiringSoon = Utils.isLicenseExpiringSoon(d, 30);
+  const daysLeft = Utils.daysUntil(d.licenseExpiry);
+  const scoreColor = d.safetyScore >= 85 ? 'text-emerald-400' : d.safetyScore >= 75 ? 'text-amber-400' : 'text-red-400';
+  const avatarColor = Utils.avatarColor(d.name);
+  return `
+    <div class="kpi-card reveal cursor-pointer" onclick="openDriverDetail('${d.id}')">
+      <div class="flex items-start gap-3">
+        <div class="avatar ${avatarColor}" style="width:48px;height:48px;font-size:16px;">${Utils.initials(d.name)}</div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-base truncate">${d.name}</div>
+          <div class="text-xs text-slate-400 font-mono">${d.license}</div>
+          <div class="mt-1.5"><span class="badge badge-${d.status.toLowerCase().replace(' ','-')}">${d.status}</span></div>
+        </div>
+      </div>
+      <div class="mt-4 pt-4 border-t border-ink-500 grid grid-cols-2 gap-3 text-xs">
+        <div>
+          <div class="text-slate-500 mb-0.5">License</div>
+          <div class="font-semibold ${expired ? 'text-red-400' : expiringSoon ? 'text-amber-400' : 'text-slate-200'}">${expired ? 'EXPIRED' : expiringSoon ? `${daysLeft}d left` : 'Valid'}</div>
+        </div>
+        <div>
+          <div class="text-slate-500 mb-0.5">Safety Score</div>
+          <div class="font-bold ${scoreColor} text-lg">${d.safetyScore}</div>
+        </div>
+        <div class="col-span-2">
+          <div class="text-slate-500 mb-0.5">Category</div>
+          <div class="font-semibold">${d.licenseCategory}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openDriverModal(driver){
+  if(!canCreate('drivers') && !canEdit('drivers')){ toast('You do not have permission', 'error'); return; }
+  const isEdit = !!driver;
+  const d = driver || { name:'', license:'', licenseCategory:'Heavy Commercial (HC)', licenseExpiry:'', contact:'', safetyScore:80, status:'Available' };
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-bold">${isEdit ? 'Edit Driver' : 'Register New Driver'}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="driver-form" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Full Name *</label>
+            <input type="text" id="df-name" class="input" value="${d.name}" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Contact Number *</label>
+            <input type="text" id="df-contact" class="input" value="${d.contact}" required>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">License Number *</label>
+            <input type="text" id="df-license" class="input" value="${d.license}" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">License Category *</label>
+            <select id="df-cat" class="input" required>
+              ${['Heavy Commercial (HC)','Medium (MGV)','Light Motor (LMV)'].map(c => `<option value="${c}" ${d.licenseCategory===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">License Expiry Date *</label>
+            <input type="date" id="df-expiry" class="input" value="${Utils.fmtDateInput(d.licenseExpiry)}" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Safety Score (0-100)</label>
+            <input type="number" id="df-score" class="input" value="${d.safetyScore}" min="0" max="100">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Status</label>
+          <select id="df-status" class="input">
+            <option value="Available" ${d.status==='Available'?'selected':''}>Available</option>
+            <option value="On Trip" ${d.status==='On Trip'?'selected':''}>On Trip</option>
+            <option value="Off Duty" ${d.status==='Off Duty'?'selected':''}>Off Duty</option>
+            <option value="Suspended" ${d.status==='Suspended'?'selected':''}>Suspended</option>
+          </select>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+          <button type="submit" class="btn btn-primary flex-1"><i class="fa-solid fa-check"></i> ${isEdit ? 'Save Changes' : 'Register Driver'}</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('driver-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const data = {
+      name: document.getElementById('df-name').value.trim(),
+      contact: document.getElementById('df-contact').value.trim(),
+      license: document.getElementById('df-license').value.trim(),
+      licenseCategory: document.getElementById('df-cat').value,
+      licenseExpiry: document.getElementById('df-expiry').value,
+      safetyScore: parseInt(document.getElementById('df-score').value) || 0,
+      status: document.getElementById('df-status').value
+    };
+    if(!isEdit){
+      data.id = Utils.uuid();
+      state.data.drivers.push(data);
+      toast('Driver registered successfully', 'success');
+    } else {
+      const idx = state.data.drivers.findIndex(dr => dr.id === driver.id);
+      state.data.drivers[idx] = { ...state.data.drivers[idx], ...data };
+      toast('Driver updated', 'success');
+    }
+    DB.save(); closeModal(); renderCurrentSection();
+  });
+}
+
+function openDriverDetail(id){
+  const d = Utils.driverById(id);
+  if(!d) return;
+  const trips = state.data.trips.filter(t => t.driverId === id);
+  const expired = Utils.isLicenseExpired(d);
+  const daysLeft = Utils.daysUntil(d.licenseExpiry);
+  const scoreColor = d.safetyScore >= 85 ? 'text-emerald-400' : d.safetyScore >= 75 ? 'text-amber-400' : 'text-red-400';
+
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-start justify-between mb-5">
+        <div class="flex items-center gap-3">
+          <div class="avatar ${Utils.avatarColor(d.name)}" style="width:56px;height:56px;font-size:20px;">${Utils.initials(d.name)}</div>
+          <div>
+            <h3 class="text-xl font-bold">${d.name}</h3>
+            <p class="text-sm text-slate-400">${d.licenseCategory}</p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-5">
+        <span class="badge badge-${d.status.toLowerCase().replace(' ','-')}">${d.status}</span>
+        ${expired ? '<span class="badge badge-suspended">License Expired</span>' : ''}
+        ${Utils.isLicenseExpiringSoon(d, 30) && !expired ? `<span class="badge badge-in-shop">License expiring in ${daysLeft}d</span>` : ''}
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        ${statBox('License Number', d.license, 'fa-id-card', 'aqua')}
+        ${statBox('Contact', d.contact, 'fa-phone', 'flame')}
+        ${statBox('License Expiry', Utils.fmtDate(d.licenseExpiry), 'fa-calendar', expired ? 'red' : 'emerald')}
+        ${statBox('Total Trips', trips.length, 'fa-route', 'flame')}
+      </div>
+      <div class="p-4 rounded-xl bg-ink-700/50 border border-ink-500 mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm text-slate-400">Safety Score</span>
+          <span class="text-2xl font-bold ${scoreColor}">${d.safetyScore}<span class="text-sm text-slate-500">/100</span></span>
+        </div>
+        <div class="h-2 bg-ink-700 rounded-full overflow-hidden">
+          <div class="h-full rounded-full" style="width:${d.safetyScore}%; background: linear-gradient(90deg, ${d.safetyScore>=85?'#4ade80':d.safetyScore>=75?'#fbbf24':'#ef4444'}, ${d.safetyScore>=85?'#22c55e':d.safetyScore>=75?'#f59e0b':'#dc2626'});"></div>
+        </div>
+      </div>
+      ${canEdit('drivers') || canDelete('drivers') ? `
+      <div class="flex gap-2">
+        ${canEdit('drivers') ? `<button onclick="closeModal();openDriverModal(JSON.parse(JSON.stringify(state.data.drivers.find(x=>x.id==='${id}'))))" class="btn btn-ghost flex-1"><i class="fa-solid fa-pen"></i> Edit</button>` : ''}
+        ${canDelete('drivers') ? `<button onclick="deleteDriver('${id}')" class="btn btn-danger flex-1"><i class="fa-solid fa-trash"></i> Delete</button>` : ''}
+      </div>` : ''}
+    </div>
+  `);
+}
+
+function deleteDriver(id){
+  if(!canDelete('drivers')){ toast('You do not have permission', 'error'); return; }
+  confirmModal('Delete Driver', 'Are you sure? This cannot be undone.', () => {
+    state.data.drivers = state.data.drivers.filter(d => d.id !== id);
+    DB.save(); closeModal(); renderCurrentSection(); toast('Driver deleted', 'success');
+  });
+}
+
+/* ---------- TRIPS ---------- */
+function renderTrips(c){
+  if(!canAccess('trips')){ permissionDenied('Trip Dispatch'); return; }
+  const search = (state.filters.globalSearch || '');
+  const statusFilter = state.filters.tStatus || '';
+  let trips = state.data.trips.filter(t => {
+    if(search){
+      const v = Utils.vehicleById(t.vehicleId);
+      const d = Utils.driverById(t.driverId);
+      if(!(`${t.code} ${t.source} ${t.destination} ${v?.regNumber||''} ${d?.name||''}`.toLowerCase().includes(search))) return false;
+    }
+    if(statusFilter && t.status !== statusFilter) return false;
+    return true;
+  }).reverse();
+
+  c.innerHTML = `
+    <div class="section space-y-5">
+      <div class="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select class="input py-2 text-sm w-auto" onchange="state.filters.tStatus=this.value;renderCurrentSection()">
+            <option value="">All Status</option>
+            ${['Draft','Dispatched','Completed','Cancelled'].map(s => `<option value="${s}" ${statusFilter===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="Utils.exportCSV('trips.csv', state.data.trips.map(t => ({code:t.code,source:t.source,destination:t.destination,vehicle:Utils.vehicleById(t.vehicleId)?.regNumber,driver:Utils.driverById(t.driverId)?.name,cargoWeight:t.cargoWeight,plannedDistance:t.plannedDistance,status:t.status,revenue:t.revenue||0})))" class="btn btn-ghost text-sm"><i class="fa-solid fa-download"></i> Export CSV</button>
+          ${canCreate('trips') ? `<button onclick="openTripModal()" class="btn btn-primary text-sm"><i class="fa-solid fa-plus"></i> Create Trip</button>` : ''}
+        </div>
+      </div>
+      <div class="reveal glass rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-ink-700/50 border-b border-ink-500">
+              <tr class="text-left text-xs text-slate-400 uppercase tracking-wider">
+                <th class="px-4 py-3 font-semibold">Trip Code</th>
+                <th class="px-4 py-3 font-semibold">Route</th>
+                <th class="px-4 py-3 font-semibold">Vehicle</th>
+                <th class="px-4 py-3 font-semibold">Driver</th>
+                <th class="px-4 py-3 font-semibold">Distance</th>
+                <th class="px-4 py-3 font-semibold">Status</th>
+                <th class="px-4 py-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${trips.length ? trips.map(t => tripRow(t)).join('') : `<tr><td colspan="7" class="px-4 py-12 text-center text-slate-400">No trips found</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function tripRow(t){
+  const v = Utils.vehicleById(t.vehicleId);
+  const d = Utils.driverById(t.driverId);
+  // Unique Feature: Auto-calculated ETA based on avg 50km/h
+  const etaHours = Math.ceil(t.plannedDistance / 50);
+  return `
+    <tr class="table-row border-b border-ink-700/50">
+      <td class="px-4 py-3"><span class="font-mono font-semibold text-flame-400">${t.code}</span></td>
+      <td class="px-4 py-3">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-semibold">${t.source}</span>
+          <i class="fa-solid fa-arrow-right text-slate-500"></i>
+          <span class="font-semibold">${t.destination}</span>
+        </div>
+      </td>
+      <td class="px-4 py-3"><span class="font-mono text-xs">${v?.regNumber || '—'}</span></td>
+      <td class="px-4 py-3 text-xs">${d?.name || '—'}</td>
+      <td class="px-4 py-3"><span class="font-mono text-xs">${t.plannedDistance} km <span class="text-slate-500">(${etaHours}h)</span></span></td>
+      <td class="px-4 py-3"><span class="badge badge-${t.status.toLowerCase()}">${t.status}</span></td>
+      <td class="px-4 py-3 text-right">
+        <button onclick="openTripDetail('${t.id}')" class="text-slate-400 hover:text-flame-400 p-1.5"><i class="fa-solid fa-eye"></i></button>
+        ${t.status === 'Draft' && canEdit('trips') ? `<button onclick="dispatchTrip('${t.id}')" class="text-slate-400 hover:text-emerald-400 p-1.5" title="Dispatch"><i class="fa-solid fa-paper-plane"></i></button>` : ''}
+        ${t.status === 'Dispatched' && canEdit('trips') ? `<button onclick="completeTripModal('${t.id}')" class="text-slate-400 hover:text-emerald-400 p-1.5" title="Complete"><i class="fa-solid fa-flag-checkered"></i></button>` : ''}
+        ${t.status === 'Dispatched' && canEdit('trips') ? `<button onclick="cancelTrip('${t.id}')" class="text-slate-400 hover:text-red-400 p-1.5" title="Cancel"><i class="fa-solid fa-ban"></i></button>` : ''}
+      </td>
+    </tr>
+  `;
+}
+
+function openTripModal(trip){
+  if(!canCreate('trips') && !canEdit('trips')){ toast('You do not have permission', 'error'); return; }
+  const isEdit = !!trip;
+  const t = trip || { source:'', destination:'', vehicleId:'', driverId:'', cargoWeight:0, plannedDistance:0, revenue:0 };
+  const availVehicles = state.data.vehicles.filter(v => v.status === 'Available');
+  const availDrivers = state.data.drivers.filter(d => d.status === 'Available' && !Utils.isLicenseExpired(d));
+
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-bold">${isEdit ? 'Edit Trip' : 'Create New Trip'}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="trip-form" class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Source *</label>
+            <input type="text" id="tf-source" class="input" value="${t.source}" required placeholder="Ahmedabad, GJ">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Destination *</label>
+            <input type="text" id="tf-dest" class="input" value="${t.destination}" required placeholder="Surat, GJ">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Available Vehicle *</label>
+            <select id="tf-vehicle" class="input" required>
+              <option value="">Select vehicle</option>
+              ${availVehicles.map(v => `<option value="${v.id}" ${t.vehicleId===v.id?'selected':''}>${v.regNumber} — ${v.name} (${Utils.fmtNumber(v.maxCapacity)}kg)</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Available Driver *</label>
+            <select id="tf-driver" class="input" required>
+              <option value="">Select driver</option>
+              ${availDrivers.map(d => `<option value="${d.id}" ${t.driverId===d.id?'selected':''}>${d.name} — ${d.licenseCategory}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Cargo Weight (kg) *</label>
+            <input type="number" id="tf-cargo" class="input" value="${t.cargoWeight}" required min="0">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Planned Distance (km) *</label>
+            <input type="number" id="tf-dist" class="input" value="${t.plannedDistance}" required min="1">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Expected Revenue (₹)</label>
+          <input type="number" id="tf-rev" class="input" value="${t.revenue || 0}" min="0">
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+          <button type="submit" class="btn btn-primary flex-1"><i class="fa-solid fa-check"></i> ${isEdit ? 'Save Changes' : 'Create Trip'}</button>
+        </div>
+      </form>
+    </div>
+  `);
+
+  document.getElementById('trip-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const data = {
+      source: document.getElementById('tf-source').value.trim(),
+      destination: document.getElementById('tf-dest').value.trim(),
+      vehicleId: document.getElementById('tf-vehicle').value,
+      driverId: document.getElementById('tf-driver').value,
+      cargoWeight: parseInt(document.getElementById('tf-cargo').value),
+      plannedDistance: parseInt(document.getElementById('tf-dist').value),
+      revenue: parseFloat(document.getElementById('tf-rev').value) || 0
+    };
+    if(!data.vehicleId){ toast('Please select a vehicle', 'error'); return; }
+    if(!data.driverId){ toast('Please select a driver', 'error'); return; }
+    const vehicle = Utils.vehicleById(data.vehicleId);
+    const driver = Utils.driverById(data.driverId);
+    if(data.cargoWeight > vehicle.maxCapacity){ toast(`Cargo weight exceeds vehicle capacity (${Utils.fmtNumber(vehicle.maxCapacity)} kg)`, 'error'); return; }
+    if(vehicle.status !== 'Available'){ toast('Vehicle is not available', 'error'); return; }
+    if(driver.status !== 'Available'){ toast('Driver is not available', 'error'); return; }
+    if(Utils.isLicenseExpired(driver)){ toast('Driver license is expired', 'error'); return; }
+    if(!isEdit){
+      data.id = Utils.uuid();
+      data.code = 'TRP-2024-' + String(state.data.trips.length + 1).padStart(3, '0');
+      data.status = 'Draft';
+      data.createdAt = new Date().toISOString().slice(0,16);
+      data.startedAt = null; data.completedAt = null; data.finalOdometer = null; data.fuelConsumed = null;
+      state.data.trips.push(data);
+      toast('Trip created as draft. Dispatch to start.', 'success');
+    } else {
+      const idx = state.data.trips.findIndex(tr => tr.id === trip.id);
+      state.data.trips[idx] = { ...state.data.trips[idx], ...data };
+      toast('Trip updated', 'success');
+    }
+    DB.save(); closeModal(); renderCurrentSection();
+  });
+}
+
+function dispatchTrip(id){
+  if(!canEdit('trips')){ toast('You do not have permission', 'error'); return; }
+  const trip = state.data.trips.find(t => t.id === id);
+  if(!trip) return;
+  const vehicle = Utils.vehicleById(trip.vehicleId);
+  const driver = Utils.driverById(trip.driverId);
+  if(vehicle.status !== 'Available'){ toast('Vehicle is no longer available', 'error'); return; }
+  if(driver.status !== 'Available'){ toast('Driver is no longer available', 'error'); return; }
+  if(Utils.isLicenseExpired(driver)){ toast('Driver license has expired', 'error'); return; }
+  if(trip.cargoWeight > vehicle.maxCapacity){ toast('Cargo exceeds vehicle capacity', 'error'); return; }
+  confirmModal('Dispatch Trip', `Dispatch ${trip.code} from ${trip.source} to ${trip.destination}? Vehicle and driver will be marked On Trip.`, () => {
+    trip.status = 'Dispatched';
+    trip.startedAt = new Date().toISOString().slice(0,16);
+    vehicle.status = 'On Trip';
+    driver.status = 'On Trip';
+    // Move to a random target within Gujarat
+    vehicle.targetLat = 22.25 + (Math.random() - 0.5) * 2.0;
+    vehicle.targetLng = 71.19 + (Math.random() - 0.5) * 2.0;
+    DB.save(); closeModal(); renderCurrentSection();
+    toast(`Trip ${trip.code} dispatched successfully`, 'success');
+  });
+}
+
+function cancelTrip(id){
+  if(!canEdit('trips')){ toast('You do not have permission', 'error'); return; }
+  const trip = state.data.trips.find(t => t.id === id);
+  if(!trip) return;
+  confirmModal('Cancel Trip', `Cancel trip ${trip.code}? Vehicle and driver will be restored to Available.`, () => {
+    trip.status = 'Cancelled';
+    const vehicle = Utils.vehicleById(trip.vehicleId);
+    const driver = Utils.driverById(trip.driverId);
+    if(vehicle) vehicle.status = 'Available';
+    if(driver) driver.status = 'Available';
+    DB.save(); closeModal(); renderCurrentSection();
+    toast(`Trip ${trip.code} cancelled`, 'info');
+  });
+}
+
+function completeTripModal(id){
+  if(!canEdit('trips')){ toast('You do not have permission', 'error'); return; }
+  const trip = state.data.trips.find(t => t.id === id);
+  if(!trip) return;
+  const vehicle = Utils.vehicleById(trip.vehicleId);
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-bold">Complete Trip ${trip.code}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-3 rounded-xl bg-ink-700/50 mb-4 text-sm">
+        <div class="flex items-center gap-2 mb-1"><i class="fa-solid fa-route text-flame-400"></i> <span>${trip.source} → ${trip.destination}</span></div>
+        <div class="text-xs text-slate-400">Vehicle: ${vehicle?.regNumber} | Distance: ${trip.plannedDistance} km</div>
+      </div>
+      <form id="complete-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Final Odometer Reading (km) *</label>
+          <input type="number" id="cf-odo" class="input" value="${vehicle?.odometer + trip.plannedDistance}" required min="${vehicle?.odometer}">
+          <div class="text-xs text-slate-500 mt-1">Current: ${Utils.fmtNumber(vehicle?.odometer)} km</div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Fuel Consumed (liters) *</label>
+          <input type="number" id="cf-fuel" class="input" value="${Math.round(trip.plannedDistance / 4)}" required min="0">
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+          <button type="submit" class="btn btn-aqua flex-1"><i class="fa-solid fa-flag-checkered"></i> Complete Trip</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('complete-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const finalOdo = parseInt(document.getElementById('cf-odo').value);
+    const fuel = parseInt(document.getElementById('cf-fuel').value);
+    trip.status = 'Completed';
+    trip.completedAt = new Date().toISOString().slice(0,16);
+    trip.finalOdometer = finalOdo;
+    trip.fuelConsumed = fuel;
+    vehicle.status = 'Available';
+    vehicle.odometer = finalOdo;
+    state.data.fuelLogs.push({
+      id: Utils.uuid(), vehicleId: vehicle.id, liters: fuel,
+      cost: Math.round(fuel * 100), // ₹100 per liter approx
+      date: new Date().toISOString().split('T')[0], station: 'Trip ' + trip.code
+    });
+    const driver = Utils.driverById(trip.driverId);
+    if(driver) driver.status = 'Available';
+    DB.save(); closeModal(); renderCurrentSection();
+    toast(`Trip ${trip.code} completed successfully`, 'success');
+  });
+}
+
+function openTripDetail(id){
+  const t = state.data.trips.find(tr => tr.id === id);
+  if(!t) return;
+  const v = Utils.vehicleById(t.vehicleId);
+  const d = Utils.driverById(t.driverId);
+  const etaHours = Math.ceil(t.plannedDistance / 50);
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-start justify-between mb-5">
+        <div>
+          <h3 class="text-xl font-bold font-mono text-flame-400">${t.code}</h3>
+          <p class="text-sm text-slate-400 mt-1">${t.source} → ${t.destination}</p>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-5">
+        <span class="badge badge-${t.status.toLowerCase()}">${t.status}</span>
+        <span class="badge bg-ink-700 text-slate-300">Created: ${Utils.fmtDate(t.createdAt)}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        ${statBox('Vehicle', v?.regNumber || '—', 'fa-truck', 'flame')}
+        ${statBox('Driver', d?.name || '—', 'fa-id-card', 'aqua')}
+        ${statBox('Cargo Weight', Utils.fmtNumber(t.cargoWeight) + ' kg', 'fa-weight-hanging', 'emerald')}
+        ${statBox('Distance', t.plannedDistance + ' km', 'fa-route', 'flame')}
+        ${statBox('Est. Travel Time', etaHours + ' Hours', 'fa-clock', 'aqua')}
+        ${statBox('Revenue', Utils.fmtCurrency(t.revenue), 'fa-indian-rupee-sign', 'emerald')}
+      </div>
+      ${t.status === 'Draft' && canEdit('trips') ? `<button onclick="closeModal();dispatchTrip('${t.id}')" class="btn btn-aqua w-full"><i class="fa-solid fa-paper-plane"></i> Dispatch Now</button>` : ''}
+      ${t.status === 'Dispatched' && canEdit('trips') ? `
+        <div class="flex gap-2">
+          <button onclick="closeModal();completeTripModal('${t.id}')" class="btn btn-aqua flex-1"><i class="fa-solid fa-flag-checkered"></i> Complete</button>
+          <button onclick="closeModal();cancelTrip('${t.id}')" class="btn btn-danger flex-1"><i class="fa-solid fa-ban"></i> Cancel</button>
+        </div>` : ''}
+    </div>
+  `);
+}
+
+/* ---------- GPS TRACKING ---------- */
+function renderGPS(c){
+  if(!canAccess('gps')){ permissionDenied('Live GPS Tracking'); return; }
+  c.innerHTML = `
+    <div class="section space-y-5">
+      <div class="reveal grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Tracking Now</div><div class="text-2xl font-bold text-flame-400">${state.data.vehicles.filter(v => v.status === 'On Trip').length}</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Avg Speed</div><div class="text-2xl font-bold text-aqua-400">55 <span class="text-sm">km/h</span></div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Active Routes</div><div class="text-2xl font-bold text-emerald-400">${state.data.trips.filter(t => t.status === 'Dispatched').length}</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Signal Quality</div><div class="text-2xl font-bold text-emerald-400">98<span class="text-sm">%</span></div></div>
+      </div>
+      <div class="reveal grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <div class="lg:col-span-3 glass rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot text-emerald-500"></span>
+              <h3 class="font-bold">Live Vehicle Tracking (Gujarat)</h3>
+            </div>
+            <div class="flex gap-2 text-xs">
+              <button onclick="GPS.centerAll()" class="btn btn-ghost py-1.5 px-3"><i class="fa-solid fa-expand"></i> Fit All</button>
+              <button onclick="GPS.toggleSim()" id="gps-sim-btn" class="btn btn-aqua py-1.5 px-3"><i class="fa-solid fa-pause"></i> Pause</button>
+            </div>
+          </div>
+          <div id="gps-map" style="height: 500px; border-radius: 12px; overflow: hidden;"></div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <h3 class="font-bold mb-3">Active Vehicles</h3>
+          <div class="space-y-2 max-h-[500px] overflow-y-auto" id="gps-vehicle-list"></div>
+        </div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => GPS.init(), 100);
+  setTimeout(() => GPS.renderList(), 100);
+}
+
+const GPS = {
+  map: null,
+  markers: {},
+  simRunning: true,
+  simInterval: null,
+  init(){
+    if(this.map){ this.map.remove(); this.markers = {}; this.map = null; }
+    this.map = L.map('gps-map', { zoomControl: true, attributionControl: false }).setView([22.2587, 71.1924], 7);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(this.map);
+    state.data.vehicles.filter(v => v.status === 'On Trip' || v.status === 'Available').forEach(v => { this.addMarker(v); });
+    this.startSim();
+  },
+  addMarker(v){
+    const isOnTrip = v.status === 'On Trip';
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="vehicle-marker ${isOnTrip ? '' : 'aqua'}"><i class="fa-solid fa-truck"></i></div>`,
+      iconSize: [36, 36], iconAnchor: [18, 18]
+    });
+    const marker = L.marker([v.lat, v.lng], { icon }).addTo(this.map);
+    marker.bindPopup(`
+      <div style="min-width: 180px;">
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${v.regNumber}</div>
+        <div style="font-size:12px;color:#8b92a8;margin-bottom:6px;">${v.name}</div>
+        <div style="font-size:11px;">Status: <b>${v.status}</b></div>
+        <div style="font-size:11px;">Region: ${v.region}</div>
+        <div style="font-size:11px;">Speed: <b>${Math.floor(Math.random()*30)+35} km/h</b></div>
+      </div>
+    `);
+    this.markers[v.id] = marker;
+  },
+  startSim(){
+    if(this.simInterval) clearInterval(this.simInterval);
+    this.simInterval = setInterval(() => {
+      if(!this.simRunning) return;
+      state.data.vehicles.filter(v => v.status === 'On Trip').forEach(v => {
+        if(v.targetLat && v.targetLng){
+          const dLat = (v.targetLat - v.lat) * 0.08;
+          const dLng = (v.targetLng - v.lng) * 0.08;
+          v.lat += dLat;
+          v.lng += dLng;
+          if(Math.abs(v.targetLat - v.lat) < 0.05){
+            // Random Gujarat target
+            v.targetLat = 22.25 + (Math.random() - 0.5) * 2.0;
+            v.targetLng = 71.19 + (Math.random() - 0.5) * 2.0;
+          }
+          if(this.markers[v.id]) this.markers[v.id].setLatLng([v.lat, v.lng]);
+        }
+      });
+      DB.save();
+    }, 2000);
+  },
+  toggleSim(){
+    this.simRunning = !this.simRunning;
+    const btn = document.getElementById('gps-sim-btn');
+    if(this.simRunning) btn.innerHTML = '<i class="fa-solid fa-pause"></i> Pause';
+    else btn.innerHTML = '<i class="fa-solid fa-play"></i> Resume';
+  },
+  centerAll(){
+    const onTrip = state.data.vehicles.filter(v => v.status === 'On Trip');
+    if(onTrip.length){
+      const group = L.featureGroup(onTrip.map(v => this.markers[v.id]).filter(Boolean));
+      this.map.fitBounds(group.getBounds(), { padding: [50,50] });
+    }
+  },
+  flyTo(id){
+    const v = Utils.vehicleById(id);
+    if(v && this.map){
+      this.map.flyTo([v.lat, v.lng], 10, { duration: 1.2 });
+      if(this.markers[id]) this.markers[id].openPopup();
+    }
+  },
+  renderList(){
+    const list = document.getElementById('gps-vehicle-list');
+    if(!list) return;
+    const onTrip = state.data.vehicles.filter(v => v.status === 'On Trip');
+    if(!onTrip.length){
+      list.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">No active trips</div>`;
+      return;
+    }
+    list.innerHTML = onTrip.map(v => {
+      const trip = state.data.trips.find(t => t.vehicleId === v.id && t.status === 'Dispatched');
+      return `
+        <div class="p-3 rounded-xl bg-ink-700/50 border border-ink-500 hover:border-flame-500/50 transition cursor-pointer" onclick="GPS.flyTo('${v.id}')">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="vehicle-marker" style="width:28px;height:28px;font-size:10px;"><i class="fa-solid fa-truck"></i></div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-sm">${v.regNumber}</div>
+              <div class="text-xs text-slate-400 truncate">${v.name}</div>
+            </div>
+          </div>
+          ${trip ? `
+            <div class="text-xs text-slate-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-location-dot text-flame-400"></i>
+              <span class="truncate">${trip.source} → ${trip.destination}</span>
+            </div>
+            <div class="text-xs text-emerald-400 mt-1 font-mono">${Math.floor(Math.random()*30)+35} km/h</div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+};
+
+/* ---------- MAINTENANCE ---------- */
+function renderMaintenance(c){
+  if(!canAccess('maintenance')){ permissionDenied('Maintenance'); return; }
+  const search = (state.filters.globalSearch || '');
+  let records = state.data.maintenance.filter(m => {
+    if(search){
+      const v = Utils.vehicleById(m.vehicleId);
+      if(!(`${m.type} ${m.description} ${v?.regNumber||''} ${m.mechanic}`.toLowerCase().includes(search))) return false;
+    }
+    return true;
+  }).reverse();
+
+  c.innerHTML = `
+    <div class="section space-y-5">
+      <div class="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-sm text-slate-400">
+          <span class="font-semibold text-slate-200">${state.data.maintenance.filter(m => m.status === 'Open').length}</span> open ·
+          <span class="font-semibold text-slate-200">${state.data.maintenance.filter(m => m.status === 'Closed').length}</span> closed
+        </div>
+        ${canCreate('maintenance') ? `<button onclick="openMaintenanceModal()" class="btn btn-primary text-sm"><i class="fa-solid fa-plus"></i> Add Maintenance Record</button>` : ''}
+      </div>
+      <div class="reveal grid grid-cols-1 lg:grid-cols-2 gap-4">
+        ${records.length ? records.map(m => maintCard(m)).join('') : emptyState('No maintenance records', 'Add a record to get started')}
+      </div>
+    </div>
+  `;
+}
+
+function maintCard(m){
+  const v = Utils.vehicleById(m.vehicleId);
+  const isOpen = m.status === 'Open';
+  return `
+    <div class="kpi-card reveal">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center ${isOpen ? 'bg-amber-500/15' : 'bg-emerald-500/15'}">
+            <i class="fa-solid ${isOpen ? 'fa-screwdriver-wrench text-amber-400' : 'fa-check text-emerald-400'}"></i>
+          </div>
+          <div>
+            <div class="font-bold">${m.type}</div>
+            <div class="text-xs text-slate-400 font-mono">${v?.regNumber || '—'} · ${v?.name || ''}</div>
+          </div>
+        </div>
+        <span class="badge badge-${isOpen ? 'in-shop' : 'completed'}">${m.status}</span>
+      </div>
+      <p class="text-sm text-slate-300 mb-3">${m.description}</p>
+      <div class="grid grid-cols-3 gap-2 text-xs pt-3 border-t border-ink-500">
+        <div><div class="text-slate-500">Cost</div><div class="font-bold text-amber-400">${Utils.fmtCurrency(m.cost)}</div></div>
+        <div><div class="text-slate-500">Start</div><div class="font-semibold">${Utils.fmtDate(m.startDate)}</div></div>
+        <div><div class="text-slate-500">End</div><div class="font-semibold">${m.endDate ? Utils.fmtDate(m.endDate) : '—'}</div></div>
+      </div>
+      ${isOpen && canEdit('maintenance') ? `
+        <div class="flex gap-2 mt-3">
+          <button onclick="closeMaintenance('${m.id}')" class="btn btn-aqua w-full text-sm py-2"><i class="fa-solid fa-check"></i> Close & Restore Vehicle</button>
+        </div>` : ''}
+    </div>
+  `;
+}
+
+function openMaintenanceModal(m, presetVehicleId){
+  if(!canCreate('maintenance') && !canEdit('maintenance')){ toast('You do not have permission', 'error'); return; }
+  const isEdit = !!m;
+  const rec = m || { vehicleId: presetVehicleId || '', type:'Oil Change', description:'', cost:0, startDate: new Date().toISOString().split('T')[0], endDate:null, status:'Open', mechanic:'' };
+  const vehicles = state.data.vehicles.filter(v => v.status !== 'Retired');
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-bold">${isEdit ? 'Edit Maintenance' : 'Add Maintenance Record'}</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="maint-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Vehicle *</label>
+          <select id="mf-vehicle" class="input" required ${isEdit?'disabled':''}>
+            <option value="">Select vehicle</option>
+            ${vehicles.map(v => `<option value="${v.id}" ${rec.vehicleId===v.id?'selected':''}>${v.regNumber} — ${v.name} (${v.status})</option>`).join('')}
+          </select>
+          <div class="text-xs text-amber-400 mt-1"><i class="fa-solid fa-info-circle"></i> Vehicle status will change to "In Shop"</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Maintenance Type *</label>
+            <select id="mf-type" class="input" required>
+              ${['Oil Change','Tire Rotation','Brake Service','Engine Overhaul','Transmission Service','Battery Replacement','Inspection','Other'].map(t => `<option value="${t}" ${rec.type===t?'selected':''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Cost (₹)</label>
+            <input type="number" id="mf-cost" class="input" value="${rec.cost}" min="0">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Description</label>
+          <textarea id="mf-desc" class="input" rows="2">${rec.description}</textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Start Date *</label>
+            <input type="date" id="mf-start" class="input" value="${rec.startDate}" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Mechanic/Shop</label>
+            <input type="text" id="mf-mech" class="input" value="${rec.mechanic}">
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+          <button type="submit" class="btn btn-primary flex-1"><i class="fa-solid fa-check"></i> ${isEdit ? 'Save' : 'Add Record'}</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('maint-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const vehicleId = document.getElementById('mf-vehicle').value;
+    if(!vehicleId){ toast('Select a vehicle', 'error'); return; }
+    const data = {
+      vehicleId,
+      type: document.getElementById('mf-type').value,
+      cost: parseFloat(document.getElementById('mf-cost').value) || 0,
+      description: document.getElementById('mf-desc').value,
+      startDate: document.getElementById('mf-start').value,
+      mechanic: document.getElementById('mf-mech').value,
+      status: 'Open'
+    };
+    if(!isEdit){
+      data.id = Utils.uuid();
+      state.data.maintenance.push(data);
+      const v = Utils.vehicleById(vehicleId);
+      if(v) v.status = 'In Shop';
+      toast('Maintenance record added. Vehicle is now In Shop.', 'success');
+    } else {
+      const idx = state.data.maintenance.findIndex(mm => mm.id === m.id);
+      state.data.maintenance[idx] = { ...state.data.maintenance[idx], ...data };
+      toast('Maintenance updated', 'success');
+    }
+    DB.save(); closeModal(); renderCurrentSection();
+  });
+}
+
+function closeMaintenance(id){
+  if(!canEdit('maintenance')){ toast('You do not have permission', 'error'); return; }
+  const m = state.data.maintenance.find(mm => mm.id === id);
+  if(!m) return;
+  confirmModal('Close Maintenance', `Close this record? Vehicle will be restored to Available.`, () => {
+    m.status = 'Closed';
+    m.endDate = new Date().toISOString().split('T')[0];
+    const v = Utils.vehicleById(m.vehicleId);
+    if(v && v.status === 'In Shop') v.status = 'Available';
+    DB.save(); closeModal(); renderCurrentSection();
+    toast('Maintenance closed. Vehicle available.', 'success');
+  });
+}
+
+/* ---------- EXPENSES ---------- */
+function renderExpenses(c){
+  if(!canAccess('expenses')){ permissionDenied('Fuel & Expenses'); return; }
+  const search = (state.filters.globalSearch || '');
+  const typeFilter = state.filters.eType || '';
+  const allEntries = [
+    ...state.data.fuelLogs.map(f => ({ id:f.id, type:'Fuel', vehicleId:f.vehicleId, amount:f.cost, date:f.date, description:`${f.liters}L @ ${f.station}` })),
+    ...state.data.expenses.map(e => ({ id:e.id, type:e.type, vehicleId:e.vehicleId, amount:e.amount, date:e.date, description:e.description }))
+  ].filter(e => {
+    if(search){
+      const v = Utils.vehicleById(e.vehicleId);
+      if(!(`${e.type} ${e.description} ${v?.regNumber||''}`.toLowerCase().includes(search))) return false;
+    }
+    if(typeFilter && e.type !== typeFilter) return false;
+    return true;
+  }).sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  const totalFuel = state.data.fuelLogs.reduce((s,f) => s + f.cost, 0);
+  const totalMaint = state.data.maintenance.reduce((s,m) => s + m.cost, 0);
+  const totalTolls = state.data.expenses.filter(e => e.type === 'Toll').reduce((s,e) => s + e.amount, 0);
+  const totalOther = state.data.expenses.filter(e => e.type === 'Other').reduce((s,e) => s + e.amount, 0);
+  const totalFuelL = state.data.fuelLogs.reduce((s,f) => s + f.liters, 0);
+
+  c.innerHTML = `
+    <div class="section space-y-5">
+      <div class="reveal grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Total Fuel Cost</div><div class="text-2xl font-bold text-flame-400">${Utils.fmtCurrency(totalFuel)}</div><div class="text-xs text-slate-500 mt-1">${Utils.fmtNumber(totalFuelL)} L total</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Maintenance</div><div class="text-2xl font-bold text-amber-400">${Utils.fmtCurrency(totalMaint)}</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Tolls & Other</div><div class="text-2xl font-bold text-aqua-400">${Utils.fmtCurrency(totalTolls + totalOther)}</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Grand Total</div><div class="text-2xl font-bold text-emerald-400">${Utils.fmtCurrency(totalFuel + totalMaint + totalTolls + totalOther)}</div></div>
+      </div>
+      <div class="reveal flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <select class="input py-2 text-sm w-auto" onchange="state.filters.eType=this.value;renderCurrentSection()">
+          <option value="">All Types</option>
+          ${['Fuel','Toll','Maintenance','Other'].map(t => `<option value="${t}" ${typeFilter===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+        <div class="flex gap-2">
+          <button onclick="Utils.exportCSV('expenses.csv', allEntries.map(e => ({vehicle:Utils.vehicleById(e.vehicleId)?.regNumber,type:e.type,amount:e.amount,date:e.date,description:e.description})))" class="btn btn-ghost text-sm"><i class="fa-solid fa-download"></i> Export CSV</button>
+          ${canCreate('expenses') ? `
+            <button onclick="openFuelModal()" class="btn btn-ghost text-sm"><i class="fa-solid fa-gas-pump"></i> Log Fuel</button>
+            <button onclick="openExpenseModal()" class="btn btn-primary text-sm"><i class="fa-solid fa-plus"></i> Add Expense</button>
+          ` : ''}
+        </div>
+      </div>
+      <div class="reveal glass rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-ink-700/50 border-b border-ink-500">
+              <tr class="text-left text-xs text-slate-400 uppercase tracking-wider">
+                <th class="px-4 py-3 font-semibold">Date</th>
+                <th class="px-4 py-3 font-semibold">Vehicle</th>
+                <th class="px-4 py-3 font-semibold">Type</th>
+                <th class="px-4 py-3 font-semibold">Description</th>
+                <th class="px-4 py-3 font-semibold text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${allEntries.length ? allEntries.slice(0,30).map(e => {
+                const v = Utils.vehicleById(e.vehicleId);
+                const typeColor = e.type === 'Fuel' ? 'text-flame-400' : e.type === 'Maintenance' ? 'text-amber-400' : e.type === 'Toll' ? 'text-aqua-400' : 'text-slate-300';
+                return `
+                  <tr class="table-row border-b border-ink-700/50">
+                    <td class="px-4 py-3 text-xs">${Utils.fmtDate(e.date)}</td>
+                    <td class="px-4 py-3 font-mono text-xs">${v?.regNumber || '—'}</td>
+                    <td class="px-4 py-3"><span class="font-semibold ${typeColor}">${e.type}</span></td>
+                    <td class="px-4 py-3 text-xs text-slate-300">${e.description}</td>
+                    <td class="px-4 py-3 text-right font-mono font-bold">${Utils.fmtCurrency(e.amount)}</td>
+                  </tr>
+                `;
+              }).join('') : `<tr><td colspan="5" class="px-4 py-12 text-center text-slate-400">No expenses found</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openFuelModal(){
+  if(!canCreate('expenses')){ toast('You do not have permission', 'error'); return; }
+  const vehicles = state.data.vehicles.filter(v => v.status !== 'Retired');
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-bold">Log Fuel</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="fuel-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Vehicle *</label>
+          <select id="ff-vehicle" class="input" required>
+            <option value="">Select vehicle</option>
+            ${vehicles.map(v => `<option value="${v.id}">${v.regNumber} — ${v.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Liters *</label>
+            <input type="number" id="ff-liters" class="input" required min="1">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Cost (₹) *</label>
+            <input type="number" id="ff-cost" class="input" required min="0">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Date *</label>
+            <input type="date" id="ff-date" class="input" value="${new Date().toISOString().split('T')[0]}" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Station</label>
+            <input type="text" id="ff-station" class="input" placeholder="Indian Oil, Ahmedabad">
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+          <button type="submit" class="btn btn-primary flex-1"><i class="fa-solid fa-check"></i> Save Fuel Log</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('fuel-form').addEventListener('submit', e => {
+    e.preventDefault();
+    state.data.fuelLogs.push({
+      id: Utils.uuid(),
+      vehicleId: document.getElementById('ff-vehicle').value,
+      liters: parseInt(document.getElementById('ff-liters').value),
+      cost: parseFloat(document.getElementById('ff-cost').value),
+      date: document.getElementById('ff-date').value,
+      station: document.getElementById('ff-station').value || '—'
+    });
+    DB.save(); closeModal(); renderCurrentSection(); toast('Fuel log added', 'success');
+  });
+}
+
+function openExpenseModal(){
+  if(!canCreate('expenses')){ toast('You do not have permission', 'error'); return; }
+  const vehicles = state.data.vehicles.filter(v => v.status !== 'Retired');
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-xl font-bold">Add Expense</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="exp-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Vehicle *</label>
+          <select id="ef-vehicle" class="input" required>
+            <option value="">Select vehicle</option>
+            ${vehicles.map(v => `<option value="${v.id}">${v.regNumber} — ${v.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Type *</label>
+            <select id="ef-type" class="input" required>
+              <option value="Toll">Toll</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5">Amount (₹) *</label>
+            <input type="number" id="ef-amount" class="input" required min="0">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Date *</label>
+          <input type="date" id="ef-date" class="input" value="${new Date().toISOString().split('T')[0]}" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-1.5">Description</label>
+          <input type="text" id="ef-desc" class="input" placeholder="GSPC Toll Plaza">
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+          <button type="submit" class="btn btn-primary flex-1"><i class="fa-solid fa-check"></i> Save Expense</button>
+        </div>
+      </form>
+    </div>
+  `);
+  document.getElementById('exp-form').addEventListener('submit', e => {
+    e.preventDefault();
+    state.data.expenses.push({
+      id: Utils.uuid(),
+      vehicleId: document.getElementById('ef-vehicle').value,
+      type: document.getElementById('ef-type').value,
+      amount: parseFloat(document.getElementById('ef-amount').value),
+      date: document.getElementById('ef-date').value,
+      description: document.getElementById('ef-desc').value || '—'
+    });
+    DB.save(); closeModal(); renderCurrentSection(); toast('Expense added', 'success');
+  });
+}
+
+/* ---------- REPORTS ---------- */
+function renderReports(c){
+  if(!canAccess('reports')){ permissionDenied('Reports & Analytics'); return; }
+  const report = state.data.vehicles.map(v => {
+    const trips = state.data.trips.filter(t => t.vehicleId === v.id);
+    const completedTrips = trips.filter(t => t.status === 'Completed');
+    const fuel = state.data.fuelLogs.filter(f => f.vehicleId === v.id);
+    const maint = state.data.maintenance.filter(m => m.vehicleId === v.id);
+    const exp = state.data.expenses.filter(e => e.vehicleId === v.id);
+    const totalFuelL = fuel.reduce((s,f) => s + f.liters, 0);
+    const totalFuelCost = fuel.reduce((s,f) => s + f.cost, 0);
+    const totalMaintCost = maint.reduce((s,m) => s + m.cost, 0);
+    const totalExpCost = exp.reduce((s,e) => s + e.amount, 0);
+    const totalDistance = completedTrips.reduce((s,t) => s + (t.plannedDistance || 0), 0);
+    const revenue = completedTrips.reduce((s,t) => s + (t.revenue || 0), 0);
+    const fuelEff = totalFuelL > 0 ? (totalDistance / totalFuelL).toFixed(2) : 0;
+    const opCost = totalFuelCost + totalMaintCost + totalExpCost;
+    const roi = v.acqCost ? (((revenue - opCost) / v.acqCost) * 100).toFixed(1) : 0;
+    return { v, trips: trips.length, completedTrips: completedTrips.length, totalFuelL, totalFuelCost, totalMaintCost, totalExpCost, opCost, totalDistance, revenue, fuelEff, roi };
+  });
+
+  const totalRevenue = report.reduce((s,r) => s + r.revenue, 0);
+  const totalOpCost = report.reduce((s,r) => s + r.opCost, 0);
+  const totalProfit = totalRevenue - totalOpCost;
+  const totalDistance = report.reduce((s,r) => s + r.totalDistance, 0);
+  const totalFuel = report.reduce((s,r) => s + r.totalFuelL, 0);
+  const avgEff = totalFuel > 0 ? (totalDistance / totalFuel).toFixed(2) : 0;
+
+  c.innerHTML = `
+    <div class="section space-y-5">
+      <div class="reveal grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Total Revenue</div><div class="text-2xl font-bold text-emerald-400">${Utils.fmtCurrency(totalRevenue)}</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Operational Cost</div><div class="text-2xl font-bold text-amber-400">${Utils.fmtCurrency(totalOpCost)}</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Net Profit</div><div class="text-2xl font-bold ${totalProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${Utils.fmtCurrency(totalProfit)}</div></div>
+        <div class="kpi-card"><div class="text-xs text-slate-400 mb-1">Avg Fuel Eff.</div><div class="text-2xl font-bold text-flame-400">${avgEff} <span class="text-sm">km/L</span></div></div>
+      </div>
+      <div class="reveal grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-1">Cost Breakdown</h3>
+          <p class="text-xs text-slate-400 mb-4">By category</p>
+          <div style="height: 260px;"><canvas id="chart-cost-breakdown"></canvas></div>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <h3 class="font-bold text-lg mb-1">Fuel Efficiency by Vehicle</h3>
+          <p class="text-xs text-slate-400 mb-4">Distance per liter (km/L)</p>
+          <div style="height: 260px;"><canvas id="chart-fuel-eff"></canvas></div>
+        </div>
+      </div>
+      <div class="reveal glass rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-lg">Vehicle ROI Analysis</h3>
+            <p class="text-xs text-slate-400">Return on investment per vehicle</p>
+          </div>
+          <button onclick="Utils.exportCSV('vehicle_roi.csv', report.map(r => ({regNumber:r.v.regNumber,name:r.v.name,trips:r.trips,distance:r.totalDistance,fuelLiters:r.totalFuelL,fuelCost:r.totalFuelCost,maintenanceCost:r.totalMaintCost,otherCost:r.totalExpCost,totalOpCost:r.opCost,revenue:r.revenue,roi:r.roi+'%'})))" class="btn btn-ghost text-sm"><i class="fa-solid fa-download"></i> Export</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-ink-700/50 border-b border-ink-500">
+              <tr class="text-left text-xs text-slate-400 uppercase tracking-wider">
+                <th class="px-4 py-3 font-semibold">Vehicle</th>
+                <th class="px-4 py-3 font-semibold text-right">Trips</th>
+                <th class="px-4 py-3 font-semibold text-right">Distance</th>
+                <th class="px-4 py-3 font-semibold text-right">Fuel Cost</th>
+                <th class="px-4 py-3 font-semibold text-right">Maint. Cost</th>
+                <th class="px-4 py-3 font-semibold text-right">Op. Cost</th>
+                <th class="px-4 py-3 font-semibold text-right">Revenue</th>
+                <th class="px-4 py-3 font-semibold text-right">ROI</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${report.map(r => `
+                <tr class="table-row border-b border-ink-700/50">
+                  <td class="px-4 py-3">
+                    <div class="font-mono font-semibold text-flame-400">${r.v.regNumber}</div>
+                    <div class="text-xs text-slate-400">${r.v.name}</div>
+                  </td>
+                  <td class="px-4 py-3 text-right font-mono">${r.trips}</td>
+                  <td class="px-4 py-3 text-right font-mono">${Utils.fmtNumber(r.totalDistance)} km</td>
+                  <td class="px-4 py-3 text-right font-mono text-flame-400">${Utils.fmtCurrency(r.totalFuelCost)}</td>
+                  <td class="px-4 py-3 text-right font-mono text-amber-400">${Utils.fmtCurrency(r.totalMaintCost)}</td>
+                  <td class="px-4 py-3 text-right font-mono">${Utils.fmtCurrency(r.opCost)}</td>
+                  <td class="px-4 py-3 text-right font-mono text-emerald-400">${Utils.fmtCurrency(r.revenue)}</td>
+                  <td class="px-4 py-3 text-right font-bold ${r.roi >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.roi}%</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => initReportCharts(report), 100);
+}
+
+function initReportCharts(report){
+  const cbCtx = document.getElementById('chart-cost-breakdown');
+  if(!cbCtx) return;
+  const fuelTotal = report.reduce((s,r) => s + r.totalFuelCost, 0);
+  const maintTotal = report.reduce((s,r) => s + r.totalMaintCost, 0);
+  const expTotal = report.reduce((s,r) => s + r.totalExpCost, 0);
+  if(state.charts.costBreakdown) state.charts.costBreakdown.destroy();
+  state.charts.costBreakdown = new Chart(cbCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Fuel','Maintenance','Tolls & Other'],
+      datasets: [{ data:[fuelTotal, maintTotal, expTotal], backgroundColor:['#ff6b35','#fbbf24','#06d4b4'], borderWidth:0, hoverOffset:8 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{ legend:{ position:'bottom', labels:{ color:'#8b92a8', padding:12, font:{size:11}, usePointStyle:true } } } }
+  });
+  const feCtx = document.getElementById('chart-fuel-eff');
+  if(!feCtx) return;
+  const top = report.filter(r => r.fuelEff > 0).slice(0,8);
+  if(state.charts.fuelEff) state.charts.fuelEff.destroy();
+  state.charts.fuelEff = new Chart(feCtx, {
+    type: 'bar',
+    data: {
+      labels: top.map(r => r.v.regNumber),
+      datasets: [{ label:'km/L', data: top.map(r => parseFloat(r.fuelEff)), backgroundColor:'rgba(255,107,53,0.7)', borderColor:'#ff6b35', borderWidth:2, borderRadius:6 }]
+    },
+    options: chartOpts()
+  });
+}
+
+/* ---------- SETTINGS ---------- */
+function renderSettings(c){
+  const u = state.currentUser;
+  c.innerHTML = `
+    <div class="section space-y-5 max-w-3xl">
+      <div class="reveal glass rounded-2xl p-6">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="fa-solid fa-user text-flame-400"></i> Profile</h3>
+        <div class="flex items-center gap-4 mb-5">
+          <div class="avatar ${u.avatarColor || 'flame'}" style="width:64px;height:64px;font-size:24px;">${u.avatar || Utils.initials(u.name)}</div>
+          <div>
+            <div class="text-xl font-bold">${u.name}</div>
+            <div class="text-sm text-slate-400">${u.email}</div>
+            <div class="text-xs text-flame-400 font-semibold mt-1 uppercase tracking-wider">${Utils.roleLabel(u.role)}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs text-slate-400">Name</label><div class="input bg-ink-700/50">${u.name}</div></div>
+          <div><label class="text-xs text-slate-400">Contact</label><div class="input bg-ink-700/50">${u.contact || '—'}</div></div>
+        </div>
+      </div>
+      <div class="reveal glass rounded-2xl p-6">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="fa-solid fa-palette text-aqua-400"></i> Appearance</h3>
+        <div class="flex items-center justify-between p-3 rounded-xl bg-ink-700/50">
+          <div>
+            <div class="font-semibold text-sm">Theme Mode</div>
+            <div class="text-xs text-slate-400">Toggle between dark and light mode</div>
+          </div>
+          <button onclick="toggleTheme()" class="btn btn-ghost text-sm"><i id="theme-icon-settings" class="fa-solid ${state.theme === 'dark' ? 'fa-sun' : 'fa-moon'}"></i> ${state.theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}</button>
+        </div>
+      </div>
+      <div class="reveal glass rounded-2xl p-6">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="fa-solid fa-database text-amber-400"></i> Data Management</h3>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between p-3 rounded-xl bg-ink-700/50">
+            <div>
+              <div class="font-semibold text-sm">Export All Data</div>
+              <div class="text-xs text-slate-400">Download CSV of all vehicles, drivers, trips</div>
+            </div>
+            <button onclick="exportAllData()" class="btn btn-ghost text-sm"><i class="fa-solid fa-download"></i> Export</button>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-xl bg-ink-700/50">
+            <div>
+              <div class="font-semibold text-sm">Reset to Demo Data</div>
+              <div class="text-xs text-slate-400">Restore all seed data (cannot be undone)</div>
+            </div>
+            <button onclick="resetData()" class="btn btn-danger text-sm"><i class="fa-solid fa-rotate"></i> Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="reveal glass rounded-2xl p-6">
+        <h3 class="font-bold text-lg mb-4 flex items-center gap-2"><i class="fa-solid fa-shield-halved text-emerald-400"></i> Your Permissions</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${Object.entries(PERMISSIONS[u.role] || {}).map(([k,v]) => `
+            <div class="p-3 rounded-xl bg-ink-700/50 border border-ink-500">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold capitalize">${k.replace(/_/g,' ')}</span>
+                <span class="text-xs font-bold ${v === 'crud' ? 'text-emerald-400' : v === 'r' ? 'text-aqua-400' : 'text-slate-500'}">${v === 'crud' ? 'FULL ACCESS' : v === 'r' ? 'READ ONLY' : 'NO ACCESS'}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function exportAllData(){
+  Utils.exportCSV('all_vehicles.csv', state.data.vehicles);
+  setTimeout(() => Utils.exportCSV('all_drivers.csv', state.data.drivers), 300);
+  setTimeout(() => Utils.exportCSV('all_trips.csv', state.data.trips), 600);
+}
+
+function resetData(){
+  confirmModal('Reset All Data', 'This will erase all your changes and restore demo data. Continue?', () => {
+    DB.reset(); closeModal(); renderCurrentSection(); toast('Data reset to defaults', 'success');
+  });
+}
+
+/* ---------- MODAL HELPERS ---------- */
+function showModal(html){
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(){
+  document.getElementById('modal-root').innerHTML = '';
+  document.body.style.overflow = '';
+}
+function confirmModal(title, msg, onConfirm){
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-xl bg-amber-500/15 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation text-amber-400 text-xl"></i></div>
+        <h3 class="text-xl font-bold">${title}</h3>
+      </div>
+      <p class="text-slate-300 mb-5">${msg}</p>
+      <div class="flex gap-2">
+        <button onclick="closeModal()" class="btn btn-ghost flex-1">Cancel</button>
+        <button id="confirm-btn" class="btn btn-primary flex-1">Confirm</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('confirm-btn').addEventListener('click', () => { onConfirm(); });
+}
+function emptyState(title, sub){
+  return `
+    <div class="col-span-full text-center py-16 reveal visible">
+      <div class="w-16 h-16 rounded-2xl bg-ink-700 flex items-center justify-center mx-auto mb-4"><i class="fa-solid fa-inbox text-slate-500 text-2xl"></i></div>
+      <div class="font-semibold text-slate-300">${title}</div>
+      <div class="text-sm text-slate-500 mt-1">${sub}</div>
+    </div>
+  `;
+}
+function showNotifications(){
+  const alerts = [];
+  state.data.drivers.forEach(d => {
+    if(Utils.isLicenseExpired(d)) alerts.push({ icon:'fa-id-card', color:'text-red-400', text:`${d.name}'s license has expired` });
+    else if(Utils.isLicenseExpiringSoon(d, 30)) alerts.push({ icon:'fa-clock', color:'text-amber-400', text:`${d.name}'s license expires in ${Utils.daysUntil(d.licenseExpiry)} days` });
+    if(d.safetyScore < 75) alerts.push({ icon:'fa-shield-halved', color:'text-amber-400', text:`${d.name} has a low safety score (${d.safetyScore})` });
+  });
+  state.data.vehicles.filter(v => v.status === 'In Shop').forEach(v => {
+    alerts.push({ icon:'fa-screwdriver-wrench', color:'text-amber-400', text:`${v.regNumber} is in maintenance` });
+  });
+  if(!alerts.length) alerts.push({ icon:'fa-circle-check', color:'text-emerald-400', text:'All systems compliant' });
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold">Notifications</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-2">
+        ${alerts.map(a => `
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-ink-700/50 border border-ink-500">
+            <div class="w-9 h-9 rounded-lg bg-ink-700 flex items-center justify-center"><i class="fa-solid ${a.icon} ${a.color}"></i></div>
+            <div class="text-sm text-slate-200 flex-1">${a.text}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `);
+}
+
+/* ---------- THEME ---------- */
+function toggleTheme(){
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  document.body.classList.toggle('light', state.theme === 'light');
+  document.getElementById('theme-icon').className = 'fa-solid ' + (state.theme === 'dark' ? 'fa-moon' : 'fa-sun') + ' text-lg';
+  localStorage.setItem('transitops_theme', state.theme);
+  renderCurrentSection();
+}
+
+/* ---------- INIT ---------- */
+(function init(){
+  DB.init();
+  const savedTheme = localStorage.getItem('transitops_theme') || 'dark';
+  state.theme = savedTheme;
+  if(savedTheme === 'light'){
+    document.documentElement.classList.remove('dark');
+    document.body.classList.add('light');
+    const icon = document.getElementById('theme-icon');
+    if(icon) icon.className = 'fa-solid fa-sun text-lg';
+  }
+
+  if(Auth.restore()) enterApp();
+  else showLanding();
+
+  const revealObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+})();
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeModal();
+  if((e.metaKey || e.ctrlKey) && e.key === 'k'){
+    e.preventDefault();
+    const s = document.getElementById('global-search');
+    if(s) s.focus();
+  }
+});
+</script>
+</body>
+</html>

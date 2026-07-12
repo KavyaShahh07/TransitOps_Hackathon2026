@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TransitOps — Smart Transport Operations</title>
+  <link rel="stylesheet" href="login.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css"/>
+</head>
+
+<body>
+
+<!-- ══════════════════════════════════════════════
+     NAVBAR
+     ══════════════════════════════════════════════ -->
+<nav class="topnav">
+  <div class="nav-logo">
+    <span class="nav-icon">🚛</span> TransitOps
+  </div>
+  <div class="nav-links">
+    <a href="#home" class="nav-link active">Home</a>
+    <a href="#services" class="nav-link">Services</a>
+    <a href="#about" class="nav-link">About</a>
+    <a href="#contact" class="nav-link">Contact</a>
+    <button class="nav-login-btn" id="open-type-modal">Login</button>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     HERO
+     ══════════════════════════════════════════════ -->
+<header class="hero" id="home">
+  <div class="bars-bg"></div>
+  <div class="hero-overlay"></div>
+
+  <div class="hero-content">
+    <div class="enterprise-badge">Enterprise-grade Fleet Intelligence</div>
+
+    <h1>
+      Welcome to <span class="hl-gradient">TransitOps</span>
+    </h1>
+    <p class="hero-tag">Command your entire fleet from one cockpit 🚛</p>
+    <p class="hero-sub">Digitize vehicles, drivers, dispatch, maintenance and expenses — with real-time GPS tracking, automated compliance, and operational analytics.</p>
+
+    <button class="btn-hero" id="open-type-modal-2">→  Get Started</button>
+
+    <!-- Live stats -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="num white">12</div>
+        <div class="lbl">Active Vehicles</div>
+      </div>
+      <div class="stat-box">
+        <div class="num green" id="fleet-util">98.4%</div>
+        <div class="lbl">Fleet Utilization</div>
+      </div>
+      <div class="stat-box">
+        <div class="num orange" id="live-trips">8</div>
+        <div class="lbl">Live Trips</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════
+     SERVICES
+     ══════════════════════════════════════════════ -->
+<section class="section" id="services">
+  <div class="section-inner">
+    <p class="eyebrow">Services</p>
+    <h2>Everything your fleet needs, in one cockpit</h2>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon orange"><i class="ti ti-map-2"></i></div>
+        <h3>Live GPS Tracking</h3>
+        <p>Watch every vehicle move in real time, with route history and geofencing.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon blue"><i class="ti ti-users-group"></i></div>
+        <h3>Role-Based Access</h3>
+        <p>Fleet managers, drivers, safety officers and analysts each see exactly what they need.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon green"><i class="ti ti-route"></i></div>
+        <h3>Smart Dispatch</h3>
+        <p>Assign trips and vehicles automatically based on load, distance and driver availability.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon purple"><i class="ti ti-chart-line"></i></div>
+        <h3>Analytics &amp; ROI</h3>
+        <p>Track cost per trip, fuel spend and fleet ROI with live dashboards built for finance.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     ABOUT
+     ══════════════════════════════════════════════ -->
+<section class="section alt" id="about">
+  <div class="section-inner about-grid">
+    <div>
+      <p class="eyebrow">About</p>
+      <h2>Built for teams who run fleets, not spreadsheets</h2>
+      <p class="about-copy">TransitOps replaces scattered logbooks and phone calls with one operations cockpit — so fleet managers, drivers, safety officers and financial analysts all work off the same live data.</p>
+    </div>
+    <div class="about-pills">
+      <div class="pill"><span class="pill-dot orange"></span>Real-time compliance</div>
+      <div class="pill"><span class="pill-dot green"></span>Automated maintenance alerts</div>
+      <div class="pill"><span class="pill-dot blue"></span>Driver safety scoring</div>
+      <div class="pill"><span class="pill-dot purple"></span>Expense &amp; ROI tracking</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     CONTACT
+     ══════════════════════════════════════════════ -->
+<section class="section" id="contact">
+  <div class="section-inner contact-grid">
+    <div>
+      <p class="eyebrow">Contact</p>
+      <h2>Talk to the TransitOps team</h2>
+      <p class="about-copy">Questions about rolling TransitOps out to your fleet? Reach out and we'll get back to you.</p>
+      <div class="contact-info">
+        <div><i class="ti ti-mail"></i> hello@transitops.com</div>
+        <div><i class="ti ti-phone"></i> +91 79 4000 1122</div>
+        <div><i class="ti ti-map-pin"></i> Ahmedabad, Gujarat, India</div>
+      </div>
+    </div>
+    <form class="contact-form" onsubmit="event.preventDefault(); this.reset();">
+      <input type="text" placeholder="Your name" required/>
+      <input type="email" placeholder="Your email" required/>
+      <textarea placeholder="How can we help?" rows="4" required></textarea>
+      <button type="submit" class="btn-hero small">Send message</button>
+    </form>
+  </div>
+</section>
+
+<footer class="site-footer">© 2025 TransitOps. Built for the Hackathon.</footer>
+
+<!-- ══════════════════════════════════════════════
+     MODAL 1 — SELECT USER TYPE
+     ══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="type-modal">
+  <div class="modal-box">
+    <h2>Select User Type</h2>
+
+    <button class="type-btn orange"  data-role="Fleet Manager"><i class="ti ti-truck"></i> Fleet Manager</button>
+    <button class="type-btn green"   data-role="Driver"><i class="ti ti-steering-wheel"></i> Driver</button>
+    <button class="type-btn blue"    data-role="Safety Officer"><i class="ti ti-shield-check"></i> Safety Officer</button>
+    <button class="type-btn purple"  data-role="Financial Analyst"><i class="ti ti-chart-line"></i> Financial Analyst</button>
+
+    <button class="modal-cancel" id="cancel-type-modal">Cancel</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL 2 — AUTH CARD (Login / Sign Up)
+     ══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="auth-card">
+    <button class="modal-x" id="close-auth-modal" aria-label="Close">×</button>
+
+    <h1 class="auth-logo">Transit<span>Ops</span></h1>
+    <p class="auth-tagline">Smart fleet operations start here 🚛</p>
+
+    <!-- Login / Sign Up switcher -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchMode('login')">Login</button>
+      <button class="auth-tab" id="tab-register" onclick="switchMode('register')">Sign Up</button>
+    </div>
+
+    <!-- Role pills -->
+    <div class="role-tabs" id="role-tabs">
+      <button class="role-pill" data-role="Fleet Manager">Fleet Manager</button>
+      <button class="role-pill" data-role="Driver">Driver</button>
+      <button class="role-pill" data-role="Safety Officer">Safety Officer</button>
+      <button class="role-pill" data-role="Financial Analyst">Financial Analyst</button>
+    </div>
+
+    <p class="role-hint" id="role-hint">Standard sign-in — email and password only.</p>
+
+    <!-- Alert -->
+    <div class="alert" id="alert"></div>
+
+    <div class="auth-form-scroll">
+      <form onsubmit="handleSubmit(event)" id="auth-form">
+
+        <!-- Full name (register only) -->
+        <div class="form-group register-only">
+          <input type="text" id="full-name" placeholder="Full Name" autocomplete="name"/>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <input type="email" id="email" placeholder="Username / Email" autocomplete="email" required/>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <div class="input-wrap">
+            <input type="password" id="password" placeholder="Password" autocomplete="current-password" required/>
+            <button type="button" class="input-toggle" onclick="togglePw()" aria-label="Toggle password visibility">
+              <i class="ti ti-eye" id="pw-icon"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Confirm password (register only) -->
+        <div class="form-group register-only">
+          <input type="password" id="confirm-password" placeholder="Confirm Password" autocomplete="new-password"/>
+        </div>
+
+        <!-- Driver extra verification -->
+        <div class="role-fields" id="driver-fields">
+          <div class="form-group">
+            <input type="text" id="license-no" placeholder="Driving License No."/>
+          </div>
+          <div class="form-group">
+            <input type="text" id="vehicle-id" placeholder="Assigned Vehicle ID"/>
+          </div>
+        </div>
+
+        <!-- Safety officer extra verification -->
+        <div class="role-fields" id="safety-fields">
+          <div class="form-group">
+            <input type="text" id="badge-id" placeholder="Safety Badge ID"/>
+          </div>
+        </div>
+
+        <!-- Financial analyst extra verification -->
+        <div class="role-fields" id="finance-fields">
+          <div class="form-group">
+            <input type="text" id="finance-id" placeholder="Finance Employee ID"/>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submit-btn">
+          <span class="btn-text" id="submit-text">Login</span>
+          <div class="spinner"></div>
+        </button>
+
+      </form>
+    </div>
+
+    <p class="auth-footer-note">Welcome to <b>TransitOps</b> — select role &amp; continue.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL 3 — SUCCESS
+     ══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="success-modal">
+  <div class="modal-box success-box">
+    <div class="check-circle"><i class="ti ti-check"></i></div>
+    <h2 id="success-title">Logged in!</h2>
+    <p id="success-sub">Redirecting to dashboard…</p>
+    <button class="btn-hero small" id="close-success-modal">Close</button>
+  </div>
+</div>
+
+<script src="login.js"></script>
+</body>
+</html>
